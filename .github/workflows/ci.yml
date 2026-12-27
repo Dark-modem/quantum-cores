@@ -1,0 +1,24 @@
+name: ci
+on:
+  push:
+  pull_request:
+  # Releases change outside git too, so re-check the contract daily.
+  schedule:
+    - cron: "17 3 * * *"
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      # scripts/conformance.sh is the read-only, fail-loud contract gate:
+      # tag shape, asset names, detached signatures, MANIFEST parity,
+      # NOTICE presence and no binaries in the git tree. It fetches the
+      # live releases and signatures with gh using the job token.
+      - name: Cores conformance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/conformance.sh
