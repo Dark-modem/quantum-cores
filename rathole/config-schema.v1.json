@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dark-modem.example/schemas/rathole-config.v1.json",
+  "title": "rathole tunnel config",
+  "description": "Versioned rathole config contract (schema_version 1). Method ids/names mirror rathole/MANIFEST.json. Secrets are referenced, never embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "method_id",
+    "method",
+    "endpoint_label"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "core": {
+      "const": "rathole"
+    },
+    "method_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "tcp-service",
+        "udp-service",
+        "noise",
+        "tcp-carrier",
+        "tls-carrier",
+        "websocket-carrier"
+      ]
+    },
+    "endpoint_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

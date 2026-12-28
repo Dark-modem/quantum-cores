@@ -1,0 +1,96 @@
+{
+  "core": "backhaul",
+  "catalog_version": 1,
+  "source": "backhaul/MANIFEST.json",
+  "method_count": 8,
+  "methods": [
+    {
+      "id": 1,
+      "name": "tcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 2,
+      "name": "tcpmux",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 3,
+      "name": "ws",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 4,
+      "name": "wss",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 5,
+      "name": "wsmux",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 6,
+      "name": "wssmux",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 7,
+      "name": "udp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 8,
+      "name": "udp-over-tcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "v4",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}
