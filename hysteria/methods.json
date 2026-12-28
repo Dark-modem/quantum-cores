@@ -1,0 +1,30 @@
+{
+  "core": "hysteria",
+  "catalog_version": 1,
+  "source": "hysteria/MANIFEST.json",
+  "method_count": 2,
+  "methods": [
+    {
+      "id": 1,
+      "name": "hysteria2",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": 72
+    },
+    {
+      "id": 2,
+      "name": "salamander",
+      "family": "obfuscation",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 80
+    }
+  ]
+}
