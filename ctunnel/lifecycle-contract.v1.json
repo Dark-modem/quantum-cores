@@ -1,0 +1,22 @@
+{
+  "contract_version": 1,
+  "core": "ctunnel",
+  "canonical_reference": "quantum-agent internal/engine Driver contract; quantum-panel PR #40 core statuses",
+  "states": ["available", "installing", "installed", "running", "error", "unavailable", "uninstalled"],
+  "operations": {
+    "Validate": {"idempotent": true, "from": ["available", "installed", "running", "error"], "to": "unchanged", "notes": "Pure check of config schema v1; no state change, no side effects."},
+    "EnsureBinary": {"idempotent": true, "from": ["available", "installed", "error"], "to": "installed", "via": "installing", "notes": "Verify SHA-256 and ed25519 signature fail-closed before install; already-installed same version is a no-op success."},
+    "Start": {"idempotent": true, "from": ["installed", "error"], "to": "running", "notes": "Start on running is a no-op success; start before EnsureBinary is forbidden."},
+    "Stop": {"idempotent": true, "from": ["running", "error"], "to": "installed", "notes": "Stop on installed is a no-op success; kernel state and iptables rules must be cleaned up."},
+    "Reload": {"idempotent": true, "from": ["running"], "to": "running", "notes": "Validate first; invalid new config keeps the running instance untouched."},
+    "Uninstall": {"idempotent": true, "from": ["installed", "error", "available"], "to": "uninstalled", "notes": "Forbidden while running: Stop first. Removes binary and instance state, never shared secrets."}
+  },
+  "forbidden_transitions": [
+    ["available", "running"],
+    ["unavailable", "running"],
+    ["running", "uninstalled"],
+    ["uninstalled", "running"],
+    ["installing", "running"]
+  ],
+  "error_state": "Any operation failure lands in error with a failure_cause from the health contract taxonomy; error is recoverable via EnsureBinary, Start, Stop or Uninstall."
+}
