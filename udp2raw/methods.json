@@ -1,0 +1,52 @@
+{
+  "core": "udp2raw",
+  "catalog_version": 1,
+  "source": "udp2raw/MANIFEST.json",
+  "method_count": 4,
+  "methods": [
+    {
+      "id": 1,
+      "name": "faketcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "raw-ip",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 2,
+      "name": "easyfaketcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "raw-ip",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 3,
+      "name": "udp-raw",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "raw-ip",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 4,
+      "name": "icmp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "icmp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}
