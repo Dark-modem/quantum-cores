@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dark-modem.example/schemas/ctunnel-config.v1.json",
+  "title": "ctunnel tunnel config",
+  "description": "Versioned ctunnel config contract (schema_version 1). Method ids/names mirror ctunnel/MANIFEST.json. Secrets are referenced, never embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "method_id",
+    "method",
+    "endpoint_label"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "core": {
+      "const": "ctunnel"
+    },
+    "method_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 49
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "6to4",
+        "6to4-gre",
+        "sit",
+        "ipip",
+        "gre",
+        "ip6gre",
+        "ipip6",
+        "ip6ip6",
+        "wireguard",
+        "xfrm-ipsec",
+        "fou-gre",
+        "gue-ipip",
+        "ecmp-lanes",
+        "bareudp",
+        "xgre",
+        "xgre-ip",
+        "eoip",
+        "gretap",
+        "ip6gretap",
+        "vxlan",
+        "geneve",
+        "l2tpv3",
+        "etherip",
+        "dtls-1.3",
+        "quic-v1",
+        "srtp-direct",
+        "wg-stealth",
+        "rudp-fec",
+        "dnscrypt-udp",
+        "ntp-direct",
+        "openvpn-dco",
+        "stun-turn",
+        "gtp-u",
+        "esp-udp",
+        "faketcp",
+        "icmp",
+        "tcp",
+        "tcpmux",
+        "pck",
+        "ws",
+        "wsmux",
+        "wss",
+        "wssmux",
+        "udp",
+        "udpmux",
+        "game-udp",
+        "game-fec",
+        "game-dup",
+        "game-kcp"
+      ]
+    },
+    "endpoint_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "inner_mtu": {
+      "type": "integer",
+      "minimum": 576,
+      "maximum": 9000
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
