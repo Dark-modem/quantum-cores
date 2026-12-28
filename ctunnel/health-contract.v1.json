@@ -1,0 +1,37 @@
+{
+  "contract_version": 1,
+  "core": "ctunnel",
+  "canonical_reference": "quantum-panel docs/network-lab-status-data-contract.md (PR #40)",
+  "tunnel_statuses": ["unknown", "provisioning", "up", "degraded", "failover", "down", "recovering", "disabled"],
+  "core_statuses": ["available", "installing", "installed", "running", "error", "unavailable"],
+  "failure_causes": ["link_down", "peer_unreachable", "process_died", "panel_unreachable", "agent_unreachable", "auth_failed", "config_invalid", "method_unsupported", "packet_loss_breach", "jitter_breach", "rtt_breach", "resource_exhausted", "timeout", "unknown"],
+  "extension_failure_causes": {
+    "permission_denied": {
+      "meaning": "Missing privilege for kernel/raw methods: CAP_NET_ADMIN, CAP_NET_RAW, kernel module, or sysctl.",
+      "maps_to_canonical": "config_invalid",
+      "note": "Extension until the canonical taxonomy gains a typed permission cause; consumers must fall back to maps_to_canonical."
+    }
+  },
+  "end_health": {
+    "ends": ["iran", "foreign"],
+    "fields": ["process_alive", "interface_up", "data_plane_ok", "observed_at", "source"],
+    "sources": ["agent", "panel_probe", "benchmark", "lab"],
+    "rule": "up requires data_plane_ok on the path, never process_alive or interface_up alone."
+  },
+  "derivation": {
+    "precedence": ["observed", "lifecycle", "desired"],
+    "rules": [
+      {"when": "desired disabled", "status": "disabled"},
+      {"when": "no fresh observation past stale_after_s", "status": "unknown"},
+      {"when": "provisioning in progress", "status": "provisioning"},
+      {"when": "data_plane_ok and within loss/rtt/jitter thresholds", "status": "up"},
+      {"when": "data_plane_ok but threshold breached", "status": "degraded"},
+      {"when": "primary path down, backup carrying traffic", "status": "failover"},
+      {"when": "was down, restart in progress, data plane not yet verified", "status": "recovering"},
+      {"when": "desired on and observed data plane failing", "status": "down"}
+    ],
+    "stale_after_s_proposal": 30,
+    "metrics_only_in": ["up", "degraded", "failover"],
+    "null_not_zero": true
+  }
+}
