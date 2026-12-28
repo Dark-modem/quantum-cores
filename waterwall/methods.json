@@ -1,0 +1,206 @@
+{
+  "core": "waterwall",
+  "catalog_version": 1,
+  "source": "waterwall/MANIFEST.json",
+  "method_count": 18,
+  "methods": [
+    {
+      "id": 1,
+      "name": "quic",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 2,
+      "name": "kcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 3,
+      "name": "enet",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 4,
+      "name": "reality",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 5,
+      "name": "trojan",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 6,
+      "name": "vless",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 7,
+      "name": "vmess",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 8,
+      "name": "wireguard",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 9,
+      "name": "rtmp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 10,
+      "name": "gns",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 11,
+      "name": "bgp4",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 12,
+      "name": "http",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 13,
+      "name": "socks5",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 14,
+      "name": "fake-tcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "raw-ip",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 15,
+      "name": "obfuscator",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 16,
+      "name": "connection-fisher",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 17,
+      "name": "connection-stripe",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 18,
+      "name": "mux",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}
