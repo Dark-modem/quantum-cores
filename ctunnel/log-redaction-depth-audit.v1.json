@@ -1,0 +1,43 @@
+{
+  "task": "TW-CORE-92",
+  "role": "Core Developer",
+  "base": "dev",
+  "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+  "complement_to": "TW-CORE-60 log/metric secret-leak audit (PR #80: flat log-line scrubber for plain secret_ref/bearer/key=value/URL-userinfo/raw-IP shapes, metric label allowlist, redacted config rendering), TW-CORE-66 auth audit (PR #83: wire failure response), TW-CORE-86 panic audit (panic message/stack redaction) and TW-CORE-84 file-permissions audit. None of them binds encoded/transformed or split secret forms, nested structured context / error cause chains / argv-env-header-query surfaces, or log injection and sensitive-metadata / partial-reveal leaks, which is this audit. Their coverage is not repeated.",
+  "evidence": {
+    "dev_blobs": 34,
+    "ctunnel_on_dev": ["MANIFEST.json", "NOTICE.md"],
+    "code_on_dev": ["scripts/conformance.py", "scripts/conformance.sh"],
+    "manifest_methods": 49,
+    "manifest_latest": "2.0.0",
+    "open_prs": 95,
+    "zero_hits_in_manifest_notice_readme_conformance": ["redact", "scrub", "mask", "sanit", "secret", "token", "credential", "password", "stderr", "stdout", "debug", "trace", "verbose", "escape", "crlf", "injection", "ansi", "control character", "sni", "session id", "environment dump", "stack", "cookie", "authorization", "query string", "pii", "personal", "retention", "rotate", "quarantine"],
+    "note": "Hits that do occur are not redaction semantics: NOTICE 'log' is CHANGELOG, 'fingerprint' is the WSL snapshot fingerprint, 'header' is LICENSE/ELF header; README base64/hex describe the release .sig and sha256 digest; MANIFEST 'header' is method titles. scripts/conformance.py prints only CONFORMANCE FAIL/INFO lines with tag/asset names and counts and has no secret input. No runtime, logger or error type exists on dev, so no proven leak in Quantum-side code: these are contract gaps for the driver/upstream boundary, and no QA-gated head is touched."
+  },
+  "gaps": [
+    {
+      "id": "encoded-transformed-split-secret-forms-unbound",
+      "finding": "The TW-CORE-60 scrubber contract covers plain shapes on one flat line. Nothing requires catching the same secret after base64 (standard/urlsafe, padded or not, offset-embedded), hex, percent-encoding, JSON unicode escapes, reversal, zero-width/fullwidth/homoglyph key disguise, double encoding, or splitting across whitespace, dashes, lines or fields. An upstream error that echoes a config value in any of these forms passes a plain-shape scrubber unchanged, and a human reviewer is unlikely to spot it.",
+      "owner": "Core Developer / QA",
+      "reference_semantics": "registered secret values are expanded to their transformed forms (base64 std+urlsafe with/without padding and 1-2 byte offset embedding, hex upper/lower, percent-encoded, reversed, unicode-escaped) and every form is redacted; text is NFKC-normalised and confusable/zero-width folded before matching, including key names; encoded blobs are decode-and-rescanned to a bounded depth (3) and a blob decoding to a secret, a split form, or anything surviving the scrub is quarantined (never shared), not guessed at; JWT-shaped tokens and private-key material are redacted/quarantined respectively"
+    },
+    {
+      "id": "nested-context-error-chain-and-process-surfaces-unbound",
+      "finding": "Nothing binds redaction inside nested structured log context (dicts/lists under innocuous keys), unknown free-form fields, error cause chains that wrap an upstream error verbatim, or the process surfaces that routinely end up in startup/crash logs: argv (--token value and --token=value), environment dumps, Authorization/Cookie headers and URL query strings. TW-CORE-60 bound the flat line, metric labels and config rendering only; a driver logging its context object or argv on failure leaks through every one of these paths.",
+      "owner": "Core Developer / QA",
+      "reference_semantics": "records are scrubbed recursively: sensitive key names redact the whole value at any depth, metadata fields (sni/hostname/peer/username/dns_query/target) and unknown scalar fields are dropped rather than shared, a secret split across fields quarantines the record; errors render as a named code (^[a-z][a-z0-9_]{2,63}$) plus stage plus a scrubbed, length-bounded cause, never the raw upstream text; argv secret flags redact both =value and the following argument, env values under sensitive names redact, Authorization/Cookie/Set-Cookie headers and token/key/password/secret/sig query parameters and URL userinfo redact"
+    },
+    {
+      "id": "log-injection-metadata-and-partial-reveal-unbound",
+      "finding": "Nothing forbids CR/LF/ANSI/control characters in peer- or upstream-supplied strings forging extra log entries or terminal escapes in an operator console; nothing classifies sensitive metadata that is not a secret (SNI/hostname, peer identity, username, DNS query, raw session id) even though it exposes who talked to whom; and nothing forbids partial reveal (first/last characters), length-revealing placeholders, or unsalted hashes/fingerprints of secrets or session ids, which enable offline dictionary attack and cross-log correlation.",
+      "owner": "Core Developer / QA",
+      "reference_semantics": "control characters including CR/LF/ESC/BEL are escaped so one record is always one line and cannot forge an entry; sensitive metadata fields are dropped by default and only an allowlisted field set is shared; session correlation uses a keyed HMAC pseudonym with a per-process salt (stable within a run, unlinkable across runs, not an unsalted hash); redaction uses one fixed placeholder with no partial characters and no length signal, and scrubbing is idempotent with clean operational lines unchanged"
+    }
+  ],
+  "tests_executed": "python3 -m unittest test_log_redaction_depth_audit (see PR body for count/result)",
+  "not_executed": [
+    {"item": "Upstream ctunnel binary log/error capture under induced failures (encoded echoes, argv/env dump on crash, log injection via peer strings)", "reason": "binary not in repo, no server authorisation in TW-CORE-92", "owner": "Network & Lab Engineer / DevOps under separate manager order"},
+    {"item": "CI", "reason": "no workflow on dev; zero check-runs is absence of CI, not a pass", "owner": "DevOps"},
+    {"item": "Test-server scenarios", "reason": "no separate manager order or vault authorisation in TW-CORE-92", "owner": "Manager"}
+  ]
+}
