@@ -85,9 +85,11 @@ var methods = map[int]methodInfo{
 	49: {name: "game-kcp", needsPort: true},
 }
 
-// Checklist is the ctunnel-specific hardening checklist. It replaces the
+// checklist is the ctunnel-specific hardening checklist. It replaces the
 // generic 8-item list shared by all cores (TW-CORE-08 checklist-generic).
-var Checklist = []string{
+// TW-CORE-12: unexported so callers cannot mutate the contract; use
+// Checklist(), which returns a copy.
+var checklist = []string{
 	"kernel methods (userspace=false) run with the least privilege that can create the interface; no blanket root shell",
 	"raw IP protocol methods (proto 4/41/47 and friends) are allowlisted per endpoint; unexpected protocols are dropped",
 	"L2 methods (gretap, vxlan, geneve, etherip, eoip) have broadcast/loop protection and a pinned MTU before up",
@@ -98,6 +100,13 @@ var Checklist = []string{
 	"arch is pinned to a published asset (linux-amd64 or linux-arm64) and its sha256 is verified before exec",
 	"up requires data-plane observation on both ends; a local interface alone is not health",
 	"inner_mtu follows path_mtu minus the method overhead from the manifest; oversize inner packets are not fragmented silently",
+}
+
+// Checklist returns a copy of the ctunnel-specific hardening checklist.
+func Checklist() []string {
+	out := make([]string, len(checklist))
+	copy(out, checklist)
+	return out
 }
 
 // Validate applies the ctunnel hardening rules.
@@ -111,7 +120,7 @@ func Validate(cfg Config) []string {
 	}
 	if cfg.EndpointLabel == "" || len(cfg.EndpointLabel) > 128 {
 		errors = append(errors, "endpoint_label required, max 128")
-	} else if net.ParseIP(strings.Trim(cfg.EndpointLabel, "[]")) != nil {
+	} else if !validEndpointLabel(cfg.EndpointLabel) {
 		errors = append(errors, "endpoint_label must be a label, not an IP")
 	}
 	if known && info.needsPort {
@@ -131,16 +140,46 @@ func Validate(cfg Config) []string {
 	return errors
 }
 
+// validEndpointLabel accepts only a plain label: letters, digits, dot,
+// underscore and hyphen, starting and ending alphanumeric, no empty dot
+// segment. This rejects IP literals and IP-with-port/prefix forms such
+// as "192.0.2.1:443" or "192.0.2.1/32" that net.ParseIP alone misses
+// (TW-CORE-12 QA follow-up).
+func validEndpointLabel(label string) bool {
+	if net.ParseIP(label) != nil || strings.Contains(label, "..") {
+		return false
+	}
+	for i, r := range label {
+		alnum := unicode.IsLetter(r) || unicode.IsDigit(r)
+		if !alnum && r != '.' && r != '_' && r != '-' {
+			return false
+		}
+		if (i == 0 || i == len(label)-1) && !alnum {
+			return false
+		}
+	}
+	return true
+}
+
 // validSecretRef requires a non-empty body after the secret:// prefix
-// with no whitespace or control characters.
+// made of plain path segments (letters, digits, dot, underscore,
+// hyphen). Empty, "." and ".." segments are rejected, so traversal or
+// absolute forms such as "secret://../x" or "secret:///x" fail
+// (TW-CORE-12 QA follow-up).
 func validSecretRef(ref string) bool {
 	body, ok := strings.CutPrefix(ref, "secret://")
 	if !ok || body == "" {
 		return false
 	}
-	for _, r := range body {
-		if unicode.IsSpace(r) || unicode.IsControl(r) {
+	for _, seg := range strings.Split(body, "/") {
+		if seg == "" || seg == "." || seg == ".." {
 			return false
+		}
+		for _, r := range seg {
+			if !unicode.IsLetter(r) && !unicode.IsDigit(r) &&
+				r != '.' && r != '_' && r != '-' {
+				return false
+			}
 		}
 	}
 	return true

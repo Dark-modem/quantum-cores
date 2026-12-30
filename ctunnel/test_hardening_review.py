@@ -16,6 +16,7 @@ class TestHardeningReview(unittest.TestCase):
         self.assertEqual(self.doc["schema"], "ctunnel-hardening-review.v1")
         self.assertEqual(self.doc["task"], "TW-CORE-10")
         self.assertEqual(self.doc["based_on"], "TW-CORE-08")
+        self.assertEqual(self.doc["qa_followup"], "TW-CORE-12")
         self.assertIs(self.doc["server_test_executed"], False)
     def test_manifest_facts(self):
         m = self.manifest
@@ -33,7 +34,8 @@ class TestHardeningReview(unittest.TestCase):
         by_id = {f["id"]: f for f in self.doc["findings"]}
         self.assertEqual(set(by_id), {"not-on-dev", "readme-version-drift", "method-name-unbound",
             "port-always-required", "endpoint-label-ip", "secret-ref-shape",
-            "arch-optional", "checklist-generic", "manifest-consistent"})
+            "arch-optional", "checklist-generic", "manifest-consistent",
+            "endpoint-label-bypass", "secret-ref-traversal", "checklist-mutable"})
         for f in self.doc["findings"]:
             self.assertIn(f["severity"], {"info", "low", "medium", "high"})
             self.assertIn(f["status"], {"open", "closed", "verified"})
@@ -57,7 +59,8 @@ class TestHardeningReview(unittest.TestCase):
                        "endpoint_label must be a label, not an IP",
                        "net.ParseIP",
                        "validSecretRef",
-                       "var Checklist"):
+                       "validEndpointLabel",
+                       "func Checklist() []string"):
             self.assertIn(needle, self.go)
         # Arch is required: no empty-arch exemption remains.
         self.assertNotIn('cfg.Arch != ""', self.go)

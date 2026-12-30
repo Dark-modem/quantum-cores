@@ -111,7 +111,42 @@ func TestCatalogComplete(t *testing.T) {
 }
 
 func TestChecklistCtunnelSpecific(t *testing.T) {
-	if len(Checklist) < 8 {
-		t.Fatalf("checklist too short: %d", len(Checklist))
+	if len(Checklist()) < 8 {
+		t.Fatalf("checklist too short: %d", len(Checklist()))
+	}
+}
+
+// TW-CORE-12 QA follow-up: IP-with-port/prefix and malformed labels.
+func TestEndpointLabelRejectsIPForms(t *testing.T) {
+	for _, label := range []string{"192.0.2.1:443", "192.0.2.1/32",
+		" dc-ir-1", "dc ir 1", "-dc", "dc-", "dc..ir", "[dc-ir-1]"} {
+		cfg := validConfig()
+		cfg.EndpointLabel = label
+		if len(Validate(cfg)) == 0 {
+			t.Fatalf("label %q accepted", label)
+		}
+	}
+}
+
+// TW-CORE-12 QA follow-up: traversal / absolute secret references.
+func TestSecretRefRejectsTraversal(t *testing.T) {
+	for _, ref := range []string{"secret://../x", "secret:///x",
+		"secret://a//b", "secret://a/./b", "secret://a/", `secret://a\b`,
+		"secret://a?b", "secret://a#b"} {
+		cfg := validConfig()
+		cfg.SecretRef = ref
+		if len(Validate(cfg)) == 0 {
+			t.Fatalf("secret ref %q accepted", ref)
+		}
+	}
+}
+
+// TW-CORE-12 QA follow-up: mutating the returned checklist must not
+// mutate the contract.
+func TestChecklistReturnsCopy(t *testing.T) {
+	got := Checklist()
+	got[0] = "mutated"
+	if Checklist()[0] == "mutated" {
+		t.Fatal("checklist is mutable by callers")
 	}
 }
