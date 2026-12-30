@@ -26,7 +26,7 @@ class TestDriverContract(unittest.TestCase):
         self.assertEqual(d["schema"], "chisel-driver-contract.v1")
         self.assertEqual(d["task"], "TW-CORE-11")
         self.assertEqual(d["based_on"], "TW-CORE-09")
-        self.assertEqual(d["qa_followup"], "TW-CORE-12")
+        self.assertEqual(d["qa_followup"], "TW-CORE-14")
         self.assertIs(d["can_enable"], False)
         self.assertTrue(d["block_reason"])
         self.assertIs(d["server_test_executed"], False)
@@ -60,6 +60,9 @@ class TestDriverContract(unittest.TestCase):
         # TW-CORE-12: auth and TLS pinning are mandatory, not optional.
         self.assertTrue(self.doc["config"]["secret_ref"]["required"])
         self.assertTrue(self.doc["config"]["tls_fingerprint_ref"]["required"])
+        # TW-CORE-14: plain ASCII label, no IP-with-port or numeric label.
+        self.assertIn("plain ASCII label", self.doc["config"]["endpoint_label"]["rule"])
+        self.assertIn("all-numeric", self.doc["config"]["endpoint_label"]["rule"])
     def test_lifecycle_transitions_consistent(self):
         states = set(self.doc["lifecycle"]["states"])
         transitions = self.doc["lifecycle"]["transitions"]
@@ -74,6 +77,8 @@ class TestDriverContract(unittest.TestCase):
         self.assertNotIn("uninstalled", transitions["running"])
         # TW-CORE-12: enable gate guard is explicit while can_enable=false.
         self.assertIn("can_enable=false", self.doc["lifecycle"]["guards"]["enable_gate"])
+        # TW-CORE-14: reload only from installed/running.
+        self.assertIn("installed or running", self.doc["lifecycle"]["guards"]["reload_state"])
     def test_health_truth_table(self):
         self.assertEqual(set(self.doc["health"]["states"]),
                          {"up", "degraded", "down", "unknown", "disabled"})
@@ -86,6 +91,8 @@ class TestDriverContract(unittest.TestCase):
         # Desired off wins over stale observation.
         self.assertEqual(health(True, True, fresh=False, desired_on=False), "disabled")
         self.assertIn("disabled regardless", self.doc["health"]["precedence"])
+        # TW-CORE-14: one stale end is unknown even if the other is ok.
+        self.assertIn("either end is unknown", self.doc["health"]["precedence"])
     def test_cleanup_rollback_log_present(self):
         self.assertGreaterEqual(len(self.doc["cleanup"]), 3)
         self.assertGreaterEqual(len(self.doc["rollback"]), 3)
