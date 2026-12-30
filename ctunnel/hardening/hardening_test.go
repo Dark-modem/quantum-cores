@@ -150,3 +150,38 @@ func TestChecklistReturnsCopy(t *testing.T) {
 		t.Fatal("checklist is mutable by callers")
 	}
 }
+
+// TW-CORE-14 finalisation: all-numeric and non-ASCII labels, and
+// dot-edged secret segments, are rejected.
+func TestEndpointLabelRejectsNumericAndNonASCII(t *testing.T) {
+	for _, label := range []string{"2130706433", "999.999.999.999",
+		"123.456", "dc-ır-1", "dc.-ir", "dc.ir-", "_dc", "dc_"} {
+		cfg := validConfig()
+		cfg.EndpointLabel = label
+		if len(Validate(cfg)) == 0 {
+			t.Fatalf("label %q accepted", label)
+		}
+	}
+	cfg := validConfig()
+	cfg.EndpointLabel = "dc-ir-1.example"
+	if errors := Validate(cfg); len(errors) != 0 {
+		t.Fatalf("plain dotted label rejected: %v", errors)
+	}
+}
+
+func TestSecretRefRejectsDotEdgedSegments(t *testing.T) {
+	for _, ref := range []string{"secret://.hidden", "secret://a./b",
+		"secret://a../b", "secret://.../x", "secret://-a/b",
+		"secret://a-/b"} {
+		cfg := validConfig()
+		cfg.SecretRef = ref
+		if len(Validate(cfg)) == 0 {
+			t.Fatalf("secret ref %q accepted", ref)
+		}
+	}
+	cfg := validConfig()
+	cfg.SecretRef = "secret://ctunnel/key.v1"
+	if errors := Validate(cfg); len(errors) != 0 {
+		t.Fatalf("plain dotted secret ref rejected: %v", errors)
+	}
+}

@@ -11,7 +11,6 @@ package hardening
 import (
 	"net"
 	"strings"
-	"unicode"
 )
 
 // Config is one ctunnel instance configuration. Secrets are
@@ -34,15 +33,15 @@ type methodInfo struct {
 // 18 with needs_port=false). Keep in sync with the manifest catalog;
 // ctunnel/test_hardening_review.py checks this table against it.
 var methods = map[int]methodInfo{
-	1: {name: "6to4", needsPort: false},
-	2: {name: "6to4-gre", needsPort: false},
-	3: {name: "sit", needsPort: false},
-	4: {name: "ipip", needsPort: false},
-	5: {name: "gre", needsPort: false},
-	6: {name: "ip6gre", needsPort: false},
-	7: {name: "ipip6", needsPort: false},
-	8: {name: "ip6ip6", needsPort: false},
-	9: {name: "wireguard", needsPort: true},
+	1:  {name: "6to4", needsPort: false},
+	2:  {name: "6to4-gre", needsPort: false},
+	3:  {name: "sit", needsPort: false},
+	4:  {name: "ipip", needsPort: false},
+	5:  {name: "gre", needsPort: false},
+	6:  {name: "ip6gre", needsPort: false},
+	7:  {name: "ipip6", needsPort: false},
+	8:  {name: "ip6ip6", needsPort: false},
+	9:  {name: "wireguard", needsPort: true},
 	10: {name: "xfrm-ipsec", needsPort: false},
 	11: {name: "fou-gre", needsPort: true},
 	12: {name: "gue-ipip", needsPort: true},
@@ -140,46 +139,70 @@ func Validate(cfg Config) []string {
 	return errors
 }
 
-// validEndpointLabel accepts only a plain label: letters, digits, dot,
-// underscore and hyphen, starting and ending alphanumeric, no empty dot
-// segment. This rejects IP literals and IP-with-port/prefix forms such
-// as "192.0.2.1:443" or "192.0.2.1/32" that net.ParseIP alone misses
-// (TW-CORE-12 QA follow-up).
+// validEndpointLabel accepts only a plain ASCII label: letters, digits,
+// dot, underscore and hyphen, every dot segment starting and ending
+// alphanumeric. This rejects IP literals and IP-with-port/prefix forms
+// such as "192.0.2.1:443" or "192.0.2.1/32" that net.ParseIP alone
+// misses (TW-CORE-12 QA follow-up), all-numeric labels that parsers may
+// read as an address ("2130706433", "999.999.999.999") and non-ASCII
+// look-alikes (TW-CORE-14 finalisation).
 func validEndpointLabel(label string) bool {
-	if net.ParseIP(label) != nil || strings.Contains(label, "..") {
+	if net.ParseIP(label) != nil {
 		return false
 	}
-	for i, r := range label {
-		alnum := unicode.IsLetter(r) || unicode.IsDigit(r)
-		if !alnum && r != '.' && r != '_' && r != '-' {
+	hasLetter := false
+	for _, seg := range strings.Split(label, ".") {
+		if !validPlainSegment(seg, false) {
 			return false
 		}
-		if (i == 0 || i == len(label)-1) && !alnum {
+		for i := 0; i < len(seg); i++ {
+			if isASCIILetter(seg[i]) {
+				hasLetter = true
+			}
+		}
+	}
+	return hasLetter
+}
+
+// validPlainSegment reports whether seg is a plain ASCII segment:
+// letters, digits, underscore and hyphen (plus dot when allowDot),
+// starting and ending alphanumeric, with no ".." inside.
+func validPlainSegment(seg string, allowDot bool) bool {
+	if seg == "" || strings.Contains(seg, "..") {
+		return false
+	}
+	for i := 0; i < len(seg); i++ {
+		c := seg[i]
+		alnum := isASCIILetter(c) || (c >= '0' && c <= '9')
+		if !alnum && c != '_' && c != '-' && !(allowDot && c == '.') {
+			return false
+		}
+		if (i == 0 || i == len(seg)-1) && !alnum {
 			return false
 		}
 	}
 	return true
 }
 
+func isASCIILetter(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
 // validSecretRef requires a non-empty body after the secret:// prefix
-// made of plain path segments (letters, digits, dot, underscore,
-// hyphen). Empty, "." and ".." segments are rejected, so traversal or
-// absolute forms such as "secret://../x" or "secret:///x" fail
-// (TW-CORE-12 QA follow-up).
+// made of plain ASCII path segments (letters, digits, dot, underscore,
+// hyphen), each starting and ending alphanumeric with no ".." inside.
+// Empty, "." and ".." segments are rejected, so traversal or absolute
+// forms such as "secret://../x" or "secret:///x" fail (TW-CORE-12 QA
+// follow-up); dot-edged segments such as "secret://.hidden" or
+// "secret://a../b" fail too (TW-CORE-14 finalisation).
 func validSecretRef(ref string) bool {
 	body, ok := strings.CutPrefix(ref, "secret://")
 	if !ok || body == "" {
 		return false
 	}
 	for _, seg := range strings.Split(body, "/") {
-		if seg == "" || seg == "." || seg == ".." {
+		if !validPlainSegment(seg, true) {
 			return false
-		}
-		for _, r := range seg {
-			if !unicode.IsLetter(r) && !unicode.IsDigit(r) &&
-				r != '.' && r != '_' && r != '-' {
-				return false
-			}
 		}
 	}
 	return true
