@@ -1,0 +1,46 @@
+{
+  "task": "TW-CORE-94",
+  "role": "Core Developer",
+  "base": "dev",
+  "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+  "complement_to": "TW-CORE-72 DNS/invalid-hostname audit (PR #86: name resolution and hostname validity). It does not bind literal address parsing, method-ipver vs endpoint-family selection, or bind/scope semantics, which is this audit. Its coverage is not repeated.",
+  "evidence": {
+    "dev_blobs": 34,
+    "ctunnel_on_dev": ["MANIFEST.json", "NOTICE.md"],
+    "code_on_dev": ["scripts/conformance.py", "scripts/conformance.sh"],
+    "manifest_methods": 49,
+    "manifest_latest": "2.0.0",
+    "manifest_ipver": {"v4": 45, "v6": 4},
+    "v6_methods": ["ip6gre", "ipip6", "ip6ip6", "ip6gretap"],
+    "notice_known_gap": "v2 engine userspace carriers are IPv4-underlay (UDP udp4 sockets, AF_INET raw sockets upstream); ipver v6 only for the four IPv6Underlay kernel methods",
+    "zero_hits_in_manifest_notice_readme_conformance": ["dual-stack", "dual stack", "happy eyeballs", "link-local", "fe80", "zone id", "aaaa", "dns64", "nat64", "::ffff", "bracket", "host:port", "cidr", "wildcard", "0.0.0.0", "multicast", "tcp6", "udp6"],
+    "open_prs": 96,
+    "note": "No runtime or endpoint parser exists on dev, so no proven mis-parse in Quantum-side code: these are contract gaps for the driver/upstream boundary, and no QA-gated head is touched. 'family' hits in MANIFEST are method families (kernel-l3 etc.), not address families; 'port' hits are needs_port flags."
+  },
+  "gaps": [
+    {
+      "id": "literal-endpoint-parsing-unbound",
+      "finding": "Nothing binds how a literal endpoint is parsed: bracketed [ipv6]:port vs bare IPv6 (port ambiguous), link-local zone ids (fe80::1%eth0 in config vs %25eth0 URI form), IPv4-mapped ::ffff:a.b.c.d identity, leading-zero/integer/hex IPv4 forms that some parsers read as octal or a single number, and port edges (0, 65536, +80, 080). Two components parsing the same config string differently is a silent wrong-peer or ACL-bypass class of bug.",
+      "owner": "Core Developer / QA",
+      "reference_semantics": "strict parser: IPv6 only bracketed when a port follows, zone id required for link-local and allowed only there, URI %25 zone form rejected in config, dotted-quad only (no leading zeros, no integer/hex/short forms), port 1-65535 decimal without sign or padding, whitespace/userinfo rejected, mapped form canonicalises to IPv4 for identity and rendering, render(parse(x)) is a stable canonical form"
+    },
+    {
+      "id": "method-ipver-vs-endpoint-family-and-dual-stack-selection-unbound",
+      "finding": "MANIFEST ipver is v6 for only four raw-ip kernel methods and every userspace carrier is IPv4-underlay (udp4/AF_INET), yet nothing binds what happens when an IPv6 literal or an A+AAAA hostname is given to a v4 method (or an IPv4 literal to a v6 method): fail, truncate, silently fall back to the other family, or count an IPv4-mapped literal as IPv6 underlay. Silent family downgrade changes reachability and the exposed source address without any error.",
+      "owner": "Core Developer / QA",
+      "reference_semantics": "preflight fail-closed family check against the method ipver before start, with the mismatch named; mapped literal counts as IPv4, never as IPv6 proof; dual-stack candidate selection keeps only addresses the method can use, dedupes mapped forms, is deterministic, and an explicitly required family that is absent is an error, never a silent fallback to the other family"
+    },
+    {
+      "id": "bind-wildcard-and-scope-semantics-unbound",
+      "finding": "Nothing binds listen/bind scope: '::' may or may not accept IPv4-mapped peers depending on the OS V6ONLY default, 0.0.0.0 is never dual-stack, ::1 and 127.0.0.1 are distinct loopbacks, and unspecified/multicast addresses as a peer, or a mapped peer against a v4 allowlist, have no bound disposition. A wildcard bind that silently widens family scope exposes the tunnel endpoint on an unintended family.",
+      "owner": "Core Developer / QA",
+      "reference_semantics": "wildcard family is explicit: '::' is IPv6-only unless dual-stack acceptance of mapped peers is an explicit opt-in, 0.0.0.0 is v4-only and cannot be declared dual, loopback/specific binds are never widened, peer must be unicast (unspecified/multicast rejected), and ACL checks run on the canonicalised address so the mapped form cannot bypass a v4 allowlist"
+    }
+  ],
+  "tests": {
+    "file": "ctunnel/test_ipv6_dualstack_audit.py",
+    "ran": 20,
+    "result": "OK",
+    "not_run": "No live IPv6/dual-stack socket test: no runtime or endpoint parser exists on dev and this lab host's IPv6 stack is not the target environment; reference semantics only, stated explicitly rather than claimed as executed network behaviour."
+  }
+}
