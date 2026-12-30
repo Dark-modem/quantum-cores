@@ -1,1 +1,248 @@
-{"author": "Core Developer", "core": "ctunnel", "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff", "finalisation": "TW-CORE-14", "items": [{"evidence": "ctunnel MANIFEST.json: ctunnel-v2.0.0, linux-amd64 and linux-arm64 sha256 recorded", "id": "version", "owner": "Core Developer", "status": "complete", "title": "Pinned version and asset hashes"}, {"evidence": "TW-CORE-14 re-run on fresh dev 13ee2c3863f6: python3 -m unittest test_hardening_review test_limited_test_checklist -v in ctunnel/ Ran 12 tests OK; gofmt clean, go vet clean, go test ./... -v in ctunnel/hardening 14 tests PASS; server test not executed", "id": "local-tests", "owner": "Core Developer", "status": "complete", "title": "Local contract tests"}, {"evidence": "quantum-lab dry-run executor exists (lab #3); the real limited-run script waits for the separate server order", "id": "script", "owner": "Network & Lab Engineer", "status": "incomplete", "title": "Limited-test run script"}, {"evidence": "ctunnel log contract and leak validation (cores #5), examples reject embedded secrets (cores #43)", "id": "logs", "owner": "Core Developer", "status": "complete", "title": "Log capture without secrets"}, {"evidence": "driver lifecycle skeleton forbids uninstall while running (cores #27); merged-branch cleanup after merge per rules", "id": "cleanup", "owner": "Core Developer", "status": "complete", "title": "Cleanup and uninstall path"}, {"evidence": "49 ctunnel methods catalogued once (cores #3); lab plan covers 14 cores, 173 scenarios (lab #1)", "id": "matrix", "owner": "Core Developer", "status": "complete", "title": "Method matrix"}, {"evidence": "pass_criteria and stop_criteria recorded in this checklist (TW-CORE-13); QA verdict on the ctunnel queue still required before any limited run", "id": "criteria", "owner": "QA", "status": "incomplete", "title": "Pass and fail criteria"}, {"evidence": "caps are set by the manager in the server-test task; no cap is invented here; stop_criteria includes stopping at that cap", "id": "caps", "owner": "General Projects Manager", "status": "incomplete", "title": "Time and cost caps"}, {"evidence": "stop the limited test, uninstall the core, restore the previous config version; no production traffic in a limited test", "id": "rollback", "owner": "Core Developer", "status": "complete", "title": "Rollback"}], "pass_criteria": ["pinned ctunnel-v2.0.0 asset sha256 verified before exec on the chosen arch", "health up requires fresh data-plane observation on both ends", "structured logs carry endpoint_label only, never secrets or raw IPs", "stop/uninstall removes process, interface and ports; rollback restores previous config version"], "role": "Generalist Software Developer", "schema": "ctunnel-limited-test-checklist.v1", "server_test_executed": false, "server_test_gate": "No server test runs without a separate manager order and vault authorization for that task.", "stop_criteria": ["stop immediately if any secret, credential or raw endpoint IP appears in logs or metrics", "stop if health is not up on both ends within the manager-set cap, or either end reports degraded/down twice in a row", "stop if cleanup leaves a process, interface or port behind after stop/uninstall", "stop if observed traffic leaves the limited-test scope or touches production traffic", "stop at the manager-set time/cost cap even if criteria are not yet met; report, do not extend silently"], "task": "TW-CORE-13"}
+{
+  "alignment": {
+    "network_matrix": "quantum-panel PR #853 docs/test-server-tunnel-test-matrix.md (TW-NETWORK-08/12) + runbook docs/test-server-tunnel-runbook.md",
+    "network_phase2": "quantum-panel PR #855 (TW-NETWORK-21/23/25) and PR #856 (TW-NETWORK-28): gates, stop criteria and evidence fields reused, not redefined",
+    "qa_iran_test_server": "P1 of the Network matrix: QA verification note naming observed panel/agent versions after the test-server update; no such note is evidenced in the sources above, so this gate stays incomplete and no version is assumed",
+    "status": "preparation only; server_test_executed=false; execution only with separate manager permission naming window/server/peer/methods and secure vault access for that task; no connection detail in any output"
+  },
+  "author": "Core Developer",
+  "core": "ctunnel",
+  "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+  "evidence_required": [
+    "one record per scenario: ID, method, repetitions, start/end Tehran+UTC, observed_at per measurement (RFC3339 UTC ms, synchronised clock)",
+    "panel/agent/core commit SHAs and versions vs manifest/QA P1 note",
+    "raw values, null with reason never 0; verdict passed/failed/measured_threshold_pending/not_executed with reason+owner; failure_cause from runbook vocabulary",
+    "scrubbed log links with SHA-256; unscrubbable log quarantined and reported, never shared; endpoint_label only, never secrets/raw IPs",
+    "cleanup verification vs P5 baseline; denominator stated exactly (executed/not_executed of S1-S11); separate QA ruling required, green CI alone is not merge readiness"
+  ],
+  "finalisation": "TW-CORE-14",
+  "items": [
+    {
+      "evidence": "ctunnel MANIFEST.json: ctunnel-v2.0.0, linux-amd64 and linux-arm64 sha256 recorded",
+      "id": "version",
+      "owner": "Core Developer",
+      "status": "complete",
+      "title": "Pinned version and asset hashes"
+    },
+    {
+      "evidence": "TW-CORE-14 re-run on fresh dev 13ee2c3863f6: python3 -m unittest test_hardening_review test_limited_test_checklist -v in ctunnel/ Ran 12 tests OK; gofmt clean, go vet clean, go test ./... -v in ctunnel/hardening 14 tests PASS; server test not executed",
+      "id": "local-tests",
+      "owner": "Core Developer",
+      "status": "complete",
+      "title": "Local contract tests"
+    },
+    {
+      "evidence": "quantum-lab dry-run executor exists (lab #3); the real limited-run script waits for the separate server order",
+      "id": "script",
+      "owner": "Network & Lab Engineer",
+      "status": "incomplete",
+      "title": "Limited-test run script"
+    },
+    {
+      "evidence": "ctunnel log contract and leak validation (cores #5), examples reject embedded secrets (cores #43)",
+      "id": "logs",
+      "owner": "Core Developer",
+      "status": "complete",
+      "title": "Log capture without secrets"
+    },
+    {
+      "evidence": "driver lifecycle skeleton forbids uninstall while running (cores #27); merged-branch cleanup after merge per rules",
+      "id": "cleanup",
+      "owner": "Core Developer",
+      "status": "complete",
+      "title": "Cleanup and uninstall path"
+    },
+    {
+      "evidence": "49 ctunnel methods catalogued once (cores #3); lab plan covers 14 cores, 173 scenarios (lab #1)",
+      "id": "matrix",
+      "owner": "Core Developer",
+      "status": "complete",
+      "title": "Method matrix"
+    },
+    {
+      "evidence": "pass_criteria and stop_criteria recorded in this checklist (TW-CORE-13); QA verdict on the ctunnel queue still required before any limited run",
+      "id": "criteria",
+      "owner": "QA",
+      "status": "incomplete",
+      "title": "Pass and fail criteria"
+    },
+    {
+      "evidence": "caps are set by the manager in the server-test task; no cap is invented here; stop_criteria includes stopping at that cap",
+      "id": "caps",
+      "owner": "General Projects Manager",
+      "status": "incomplete",
+      "title": "Time and cost caps"
+    },
+    {
+      "evidence": "stop the limited test, uninstall the core, restore the previous config version; no production traffic in a limited test",
+      "id": "rollback",
+      "owner": "Core Developer",
+      "status": "complete",
+      "title": "Rollback"
+    }
+  ],
+  "limited_scenarios": [
+    {
+      "id": "S1",
+      "pass": "coherent status; versions match manifest; offsets recorded",
+      "status": "not_executed",
+      "title": "Baseline health: status both ends, versions vs manifest, clock offset"
+    },
+    {
+      "id": "S2",
+      "pass": "tunnel up, traffic both directions, metrics non-null only after up",
+      "status": "not_executed",
+      "title": "ctunnel bring-up Iran<->outside, one method at a time"
+    },
+    {
+      "id": "S3",
+      "pass": "complete set or explicit null with reason; quality verdict measured_threshold_pending until threshold approved",
+      "status": "not_executed",
+      "title": "Idle metrics per method: RTT avg/min/max, jitter, loss"
+    },
+    {
+      "id": "S4",
+      "pass": "complete set; spread within 15% or variance explained with raw values",
+      "status": "not_executed",
+      "title": "Loaded metrics per method, three repetitions"
+    },
+    {
+      "id": "S5",
+      "pass": "probe matches independent check for every method",
+      "status": "not_executed",
+      "title": "Probe-through vs independent traffic check"
+    },
+    {
+      "id": "S6",
+      "pass": "both pass or failure cause per method/protocol",
+      "status": "not_executed",
+      "title": "TCP and UDP relay per method"
+    },
+    {
+      "id": "S7",
+      "pass": "backup carries traffic within 60s target; switch time/loss window recorded",
+      "status": "not_executed",
+      "title": "Main-path outage, backup switch timed"
+    },
+    {
+      "id": "S8",
+      "pass": "no flapping in 120s window; return time recorded",
+      "status": "not_executed",
+      "title": "Failback stability"
+    },
+    {
+      "id": "S9",
+      "pass": "back to S1 baseline without manual repair, or repair steps recorded",
+      "status": "not_executed",
+      "title": "Panel/agent restart recovery (only if permission allows restart)"
+    },
+    {
+      "id": "S10",
+      "pass": "ranking stable or variance explained; recommendation compared, never applied live",
+      "status": "not_executed",
+      "title": "Benchmark repeatability/recommendation check, nothing auto-applied"
+    },
+    {
+      "id": "S11",
+      "pass": "clean error, no tunnel up, no secret in errors/logs",
+      "status": "not_executed",
+      "title": "Negative check wrong checksum/signing in throwaway config (only if explicitly allowed)"
+    }
+  ],
+  "pass_criteria": [
+    "pinned ctunnel-v2.0.0 asset sha256 verified before exec on the chosen arch",
+    "health up requires fresh data-plane observation on both ends",
+    "structured logs carry endpoint_label only, never secrets or raw IPs",
+    "stop/uninstall removes process, interface and ports; rollback restores previous config version"
+  ],
+  "prerequisites": [
+    {
+      "evidence_required": "QA verification note naming panel/agent versions observed",
+      "id": "P1",
+      "owner": "QA",
+      "status": "incomplete",
+      "title": "Iran test server update finished by owner and verified by QA"
+    },
+    {
+      "evidence_required": "manager permission with start/end (Tehran)",
+      "id": "P2",
+      "owner": "General Projects Manager",
+      "status": "incomplete",
+      "title": "Separate execution permission naming window, Iran test server, outside peer and ctunnel methods"
+    },
+    {
+      "evidence_required": "access route named without secret material",
+      "id": "P3",
+      "owner": "Network & Lab Engineer",
+      "status": "incomplete",
+      "title": "Secure access route only; no credential/key/secret in chat, logs or repo"
+    },
+    {
+      "evidence_required": "simulation links or written waiver; local ctunnel tests in items.local-tests",
+      "id": "P4",
+      "owner": "General Projects Manager",
+      "status": "incomplete",
+      "title": "Mandatory pre-server simulation passed or manager waiver in writing"
+    },
+    {
+      "evidence_required": "timestamped scrubbed baseline record",
+      "id": "P5",
+      "owner": "Network & Lab Engineer",
+      "status": "incomplete",
+      "title": "Baseline snapshot: versions, tunnel list/roles, routes, firewall, processes, clock offset"
+    },
+    {
+      "evidence_required": "named rollback owner and steps (see rollback_steps)",
+      "id": "P6",
+      "owner": "Network & Lab Engineer",
+      "status": "incomplete",
+      "title": "Rollback path on paper to P5 baseline with named owner"
+    },
+    {
+      "evidence_required": "clock offsets recorded; empty result record",
+      "id": "P7",
+      "owner": "Network & Lab Engineer",
+      "status": "incomplete",
+      "title": "Synchronised clocks both ends, log capture started, result template opened"
+    },
+    {
+      "evidence_required": "named tester and manager contact route",
+      "id": "P8",
+      "owner": "General Projects Manager",
+      "status": "incomplete",
+      "title": "Stop authority without waiting for approval"
+    }
+  ],
+  "role": "Generalist Software Developer",
+  "rollback_steps": [
+    "stop traffic generators first; remove impairment and verify removal",
+    "return tunnels to P5 baseline roles or stop test tunnels created for run",
+    "remove test-only routes/firewall rules; restore originals from baseline",
+    "verify absence: no impairment/process/route/firewall rule remains; status matches S1 baseline; stop/uninstall removes process, interface and ports",
+    "record cleanup verification per item (item, command, result, timestamp) vs P5; unverified after 10 min or rollback failure escalates to rollback owner + senior manager and server stays out of test use"
+  ],
+  "scenario_rules": [
+    "run in S1-S11 order; failed/stopped scenario blocks later ones until manager rules",
+    "one variable at a time",
+    "out of scope: production traffic, user data, live topology changes, applying benchmark winner, any method/peer not named in permission",
+    "defaults until Iran/outside baseline recalibration: 60s backup-switch, 120s failback stability, 15% tolerance, three repetitions"
+  ],
+  "schema": "ctunnel-limited-test-checklist.v1",
+  "server_test_executed": false,
+  "server_test_gate": "No server test runs without a separate manager order and vault authorization for that task.",
+  "stop_criteria": [
+    "stop immediately if any secret, credential or raw endpoint IP appears in logs or metrics",
+    "stop if health is not up on both ends within the manager-set cap, or either end reports degraded/down twice in a row",
+    "stop if cleanup leaves a process, interface or port behind after stop/uninstall",
+    "stop if observed traffic leaves the limited-test scope or touches production traffic",
+    "stop at the manager-set time/cost cap even if criteria are not yet met; report, do not extend silently",
+    "stop if any effect/route/firewall change could reach outside named test server and peer",
+    "stop if resource exhaustion threatens test server or anything sharing it (runbook safety triggers)",
+    "stop if cleanup from previous scenario cannot be verified",
+    "stop after same step fails three times; register problem and wait for manager review",
+    "stop if clock synchronisation lost (timing evidence invalid)",
+    "stop when cleanup reserve begins (default 15 min before window end): start cleanup, start nothing new",
+    "stop if deployed commit/version differs from manifest or QA P1 note"
+  ],
+  "task": "TW-CORE-15"
+}
