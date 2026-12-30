@@ -2,7 +2,8 @@
 
 This repo is the **public release channel for the third-party tunnel/relay
 "engine cores"** the Quantum panel and agents deploy as external processes
-(frp, xray, backhaul, rathole, gost, chisel, wstunnel, udp2raw, ctunnel).
+(frp, xray, backhaul, rathole, gost, chisel, wstunnel, udp2raw, ctunnel,
+easytier, hysteria, naive, sing-box, waterwall).
 
 There is **no source and no binary in git**. Git holds only the per-core
 metadata (an informational `MANIFEST.json` + a `NOTICE.md` per core folder).
@@ -37,14 +38,19 @@ never trust a download without both checks.
 | core     | version    | arches               | upstream license |
 |----------|------------|----------------------|------------------|
 | frp      | 0.61.1     | linux-amd64, linux-arm64 | Apache-2.0   |
-| xray     | 24.12.31   | linux-amd64, linux-arm64 | MPL-2.0      |
+| xray     | 26.11.9    | linux-amd64, linux-arm64 | MPL-2.0      |
 | backhaul | 0.7.2      | linux-amd64, linux-arm64 | AGPL-3.0     |
 | rathole  | 0.5.0      | linux-amd64, linux-arm64 | Apache-2.0   |
 | gost     | 3.3.3      | linux-amd64, linux-arm64 | MIT          |
 | chisel   | 1.10.1     | linux-amd64, linux-arm64 | MIT          |
 | wstunnel | 10.1.9     | linux-amd64, linux-arm64 | BSD-3-Clause |
 | udp2raw  | 20230206.0 | linux-amd64 (arm64 gap — see `udp2raw/NOTICE.md`) | MIT |
-| ctunnel  | 1.1.1      | linux-amd64, linux-arm64 | AGPL-3.0     |
+| ctunnel  | 2.0.0      | linux-amd64, linux-arm64 | AGPL-3.0     |
+| easytier | 2.7.1      | linux-amd64, linux-arm64 | LGPL-3.0    |
+| hysteria | 2.14.0     | linux-amd64, linux-arm64 | MIT         |
+| naive    | 154.0.8037.49-5 | linux-amd64, linux-arm64 | BSD-3-Clause |
+| sing-box | 1.14.4     | linux-amd64, linux-arm64 | GPL-3.0     |
+| waterwall | 1.6.0     | linux-amd64, linux-arm64 | MPL-2.0     |
 
 `versions` history grows with every new packed version; `MANIFEST.json`
 files are the human-readable index of it (see `MANIFESTS-ARE-INDEX.md`).
@@ -86,7 +92,9 @@ os/arch enums; a `.sig` companion per tarball that decodes to a 64-byte
 ed25519 signature; manifest ⇄ release parity both ways including per-asset
 sha256; a `NOTICE.md` per core folder; no binaries in the git tree). It
 fails loud — one `CONFORMANCE FAIL:` line per violation, exit 1 — and is
-strictly read-only.
+strictly read-only. There is no CI workflow on `dev` yet, so until
+TW-DEVOPS-12 lands one the gate is run manually; a green local run is
+not a CI check and not merge readiness by itself.
 
 The publish flow for core `X` version `N+1`:
 
