@@ -1,0 +1,73 @@
+{
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "dev_head": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+ "evidence_checked": [
+  "dev ctunnel/ tree re-read at b438600c (43 blobs repo-wide): MANIFEST.json (49 methods), NOTICE.md, hardening-review.v1.json, hardening/{go.mod,hardening.go,hardening_test.go}, limited-test-checklist.v1.json, test_hardening_review.py, test_limited_test_checklist.py; no .github/workflows on dev, dev head check-runs total_count=0",
+  "term scan of every dev ctunnel file: background/priority/priorit*/worker/goroutine/buffer/saturat*/backpressure/starv*/fair*/deadline/semaphore/concurren*/mutex/schedule/retry = 0 hits everywhere; queue = 1 hit, only limited-test-checklist 'QA verdict on the ctunnel queue still required', not a job queue",
+  "channel/pool/batch hits are method titles in MANIFEST.json (TURN ChannelData, pooled TCP, zero-batch gaming UDP), not internal work queues; lock hits are clock/cleanup checklist text",
+  "ctunnel/hardening/hardening.go is pure input validation and owns no queue, worker or scheduling state, so nothing on dev decides what internal work runs first, what waits, or what is dropped when work arrives faster than it drains",
+  "related earlier audits are still open PRs to dev and not on dev: #106 TW-CORE-107 bandwidth cap/fairness/priority (data-plane), #110 TW-CORE-115 CPU-starvation/scheduler-delay; this audit covers the internal background-job queue only and does not claim them merged"
+ ],
+ "gaps": [
+  {
+   "evidence": "background/queue-as-job-queue/buffer/backpressure/saturat* = 0 on dev; no capacity, reserved headroom or saturation policy exists for internal work (health/keepalive checks, rekey, metrics/log flush, manifest/asset refresh, teardown/cleanup), so an implementation must either grow memory without bound, block the producer (stalling the control path that enqueues teardown/health work), or drop silently with no class distinction",
+   "fix": "bounded queue with non-blocking enqueue and reserved slots only critical/high classes may use; deferrable low work is dropped/coalesced at saturation with a counter, critical teardown/cleanup work is never silently dropped (it evicts the lowest deferrable job, and a queue full of only critical/high work raises an explicit saturation signal instead of blocking or growing)",
+   "id": "G1",
+   "severity": "high",
+   "title": "No bounded background queue or saturation policy: unbounded growth, producer blocking or silent drops"
+  },
+  {
+   "evidence": "priority/starv*/fair* = 0 on dev; no priority classes, preemption rule or aging exist, so plain FIFO lets a burst of low work (log upload, metrics batch, refresh) head-of-line block health/keepalive/rekey/teardown past their deadlines (false dead-peer verdicts, leaked interface/port/route on late teardown), while naive strict priority would starve low work forever under sustained high load",
+   "fix": "four classes critical>high>normal>low, dequeue by effective priority, and aging that promotes a waiting job one class per aging interval (capped below critical) so low work eventually runs without ever overtaking teardown/cleanup",
+   "id": "G2",
+   "severity": "high",
+   "title": "No priority classes or aging: FIFO head-of-line blocking, or strict-priority starvation"
+  },
+  {
+   "evidence": "deadline/retry/schedule = 0 on dev; no per-job deadline, dedup/coalescing key, session generation or retry budget exists, so duplicate health/restart jobs pile up during saturation, stale jobs can execute after the state they belonged to is gone (e.g. a queued restart running after teardown), expired probes still consume worker time, and immediate requeue of a failing job re-saturates the queue it just drained from; no depth/oldest-age/drop counters are defined to even observe saturation",
+   "fix": "coalesce by dedup key (newer replaces older, depth unchanged), drop expired deferrable jobs at dequeue with a counter, tag jobs with the session generation and discard old-generation work at teardown except teardown itself, bounded retry with backoff instead of immediate requeue, and queue metrics (depth, oldest age, dropped/coalesced/expired/evicted by class, saturation flag)",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No deadline, coalescing, generation or retry discipline, and no saturation metrics"
+  }
+ ],
+ "merge": "PR to dev only, never main; merge by ceo-muse after separate QA verdict; manager does not merge",
+ "reference_model": {
+  "file": "ctunnel/test_background_queue_priority_audit.py",
+  "rules": [
+   "enqueue never blocks and never grows past capacity; reserved slots are usable only by critical/high jobs, so low saturation cannot lock out teardown/health work",
+   "critical jobs are never silently dropped: at saturation they evict the lowest-priority deferrable job; a queue containing only critical/high jobs returns an explicit saturated result",
+   "dequeue order is critical>high>normal>low by effective priority; aging promotes a waiting job one class per interval, capped below critical, preventing starvation",
+   "jobs with the same dedup key coalesce: the newer job replaces the older and depth does not grow",
+   "expired deferrable jobs are dropped at dequeue and counted; expired critical work still runs but is flagged late",
+   "teardown bumps the session generation: queued old-generation jobs are discarded, teardown itself is kept, so no stale restart runs after teardown",
+   "a failed job retries at most max_attempts times with growing backoff, never by immediate requeue; exhausting attempts is counted and escalated for critical work",
+   "metrics expose depth, oldest queued age, saturation flag and dropped/coalesced/expired/evicted counters by class"
+  ]
+ },
+ "role": "Core Developer",
+ "schema": "ctunnel-background-queue-priority-audit.v1",
+ "scope": "local audit only on fresh dev; no upstream/binary code changed, no capability invented",
+ "task": "TW-CORE-127",
+ "tests_not_run": [
+  {
+   "reason": "local audit only per task; no live binary, host load generation or server test was authorised, so the reference model is exercised by the Python tests instead",
+   "test": "live ctunnel binary under real background-queue saturation on a host"
+  },
+  {
+   "reason": "dev has no workflow files and the dev head has zero check-runs; CI absent is not CI green, and green CI alone would not be merge-ready without a separate QA verdict",
+   "test": "CI"
+  }
+ ],
+ "tests_run": [
+  {
+   "command": "python3 ctunnel/test_background_queue_priority_audit.py -v",
+   "result": "9/9 PASS"
+  },
+  {
+   "command": "python3 -m json.tool ctunnel/background-queue-priority-audit.v1.json",
+   "result": "valid"
+  }
+ ]
+}
