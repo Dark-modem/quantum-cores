@@ -1,0 +1,19 @@
+{
+  "core": "easytier",
+  "catalog_version": 1,
+  "source": "easytier/MANIFEST.json",
+  "method_count": 1,
+  "methods": [
+    {
+      "id": 1,
+      "name": "easytier-mesh",
+      "family": "mesh",
+      "layer": "L3",
+      "transport": "tcp|udp|wg|ws|wss|quic|faketcp|ring",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}
