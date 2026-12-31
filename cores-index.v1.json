@@ -1,0 +1,107 @@
+{
+  "index_version": 1,
+  "core_count": 14,
+  "total_methods": 178,
+  "cores": [
+    {
+      "core": "ctunnel",
+      "method_count": 49,
+      "schema": "ctunnel/config-schema.v1.json",
+      "catalog": "ctunnel/methods.json",
+      "validator": "ctunnel/validate_ctunnel_config.py"
+    },
+    {
+      "core": "frp",
+      "method_count": 16,
+      "schema": "frp/config-schema.v1.json",
+      "catalog": "frp/methods.json",
+      "validator": "frp/validate_frp.py"
+    },
+    {
+      "core": "backhaul",
+      "method_count": 8,
+      "schema": "backhaul/config-schema.v1.json",
+      "catalog": "backhaul/methods.json",
+      "validator": "backhaul/validate_backhaul.py"
+    },
+    {
+      "core": "rathole",
+      "method_count": 6,
+      "schema": "rathole/config-schema.v1.json",
+      "catalog": "rathole/methods.json",
+      "validator": "rathole/validate_rathole.py"
+    },
+    {
+      "core": "chisel",
+      "method_count": 1,
+      "schema": "chisel/config-schema.v1.json",
+      "catalog": "chisel/methods.json",
+      "validator": "chisel/validate_chisel.py"
+    },
+    {
+      "core": "wstunnel",
+      "method_count": 2,
+      "schema": "wstunnel/config-schema.v1.json",
+      "catalog": "wstunnel/methods.json",
+      "validator": "wstunnel/validate_wstunnel.py"
+    },
+    {
+      "core": "gost",
+      "method_count": 37,
+      "schema": "gost/config-schema.v1.json",
+      "catalog": "gost/methods.json",
+      "validator": "gost/validate_gost.py"
+    },
+    {
+      "core": "xray",
+      "method_count": 17,
+      "schema": "xray/config-schema.v1.json",
+      "catalog": "xray/methods.json",
+      "validator": "xray/validate_xray.py"
+    },
+    {
+      "core": "sing-box",
+      "method_count": 16,
+      "schema": "sing-box/config-schema.v1.json",
+      "catalog": "sing-box/methods.json",
+      "validator": "sing-box/validate_sing_box.py"
+    },
+    {
+      "core": "hysteria",
+      "method_count": 2,
+      "schema": "hysteria/config-schema.v1.json",
+      "catalog": "hysteria/methods.json",
+      "validator": "hysteria/validate_hysteria.py"
+    },
+    {
+      "core": "naive",
+      "method_count": 1,
+      "schema": "naive/config-schema.v1.json",
+      "catalog": "naive/methods.json",
+      "validator": "naive/validate_naive.py"
+    },
+    {
+      "core": "waterwall",
+      "method_count": 18,
+      "schema": "waterwall/config-schema.v1.json",
+      "catalog": "waterwall/methods.json",
+      "validator": "waterwall/validate_waterwall.py"
+    },
+    {
+      "core": "easytier",
+      "method_count": 1,
+      "schema": "easytier/config-schema.v1.json",
+      "catalog": "easytier/methods.json",
+      "validator": "easytier/validate_easytier.py"
+    },
+    {
+      "core": "udp2raw",
+      "method_count": 4,
+      "schema": "udp2raw/config-schema.v1.json",
+      "catalog": "udp2raw/methods.json",
+      "validator": "udp2raw/validate_udp2raw.py"
+    }
+  ],
+  "conformance_command": "python3 conformance_all.py",
+  "dependencies": "ctunnel PRs #2-#8; core schema/catalog PRs #9-#17"
+}
