@@ -1,0 +1,43 @@
+{
+ "audit": "ctunnel controlled shutdown on stop signal and resource release on fresh dev",
+ "audited_at_tehran": "2026-12-31 ~07:30 Asia/Tehran",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "dev_sha": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+ "signal_shutdown_policy_in_current_scope": false,
+ "fix_applied": "Audit JSON + test_signal_shutdown_audit.py reference model only; no upstream/binary code changed and no runtime capability invented.",
+ "evidence_checked": [
+  "dev ctunnel/ tree re-read at b438600c (10 entries: MANIFEST, NOTICE, hardening-review, hardening/{go.mod,hardening.go,hardening_test.go}, limited-test-checklist, 2 python tests); term scan of every dev ctunnel file: signal/sigterm/sigint/sighup/graceful/shutdown/drain/atexit/trap all 0",
+  "stop (25) and cleanup (9) occur only in ctunnel/limited-test-checklist.v1.json, a limited-test document: stop criteria, rollback steps and 'stop/uninstall removes process, interface and ports' for the test scenario; it defines no runtime signal path, ordering, deadline or exit semantics",
+  "ctunnel/hardening/hardening.go is pure input validation (method/port/label/secret-ref/arch); it owns no process, socket, interface, route, firewall rule, lock or state file, so nothing on dev releases anything on a stop signal",
+  "MANIFEST: 49 methods ids 1-49 (kernel-l3 16, udp-crypt 11, reverse-l4 9, kernel-l2 7, gaming 4, stealth 2); 28 userspace, 21 kernel-side, 31 needs_port - kernel interfaces/routes/rules survive process death unless explicitly removed, unlike sockets",
+  "no workflows on dev; earlier shutdown audits are still open PRs to dev (#85 TW-CORE-70, #104 TW-CORE-102) and are not on dev, so the gap persists on fresh dev; this audit re-verifies against b438600c and does not claim those PRs merged"
+ ],
+ "gaps": [
+  {
+   "evidence": "No signal contract anywhere on dev: which signals mean stop (SIGTERM/SIGINT), what SIGHUP does (reload, ignore, or stop), what a second stop signal during shutdown does, exit codes for clean vs forced vs failed cleanup, and stop arriving during partial startup are all undefined. A supervisor (systemd/panel) cannot distinguish clean stop from crash, and a HUP meant as reload could kill tunnels or be silently ignored.",
+   "fix": "Contract (reference model): SIGTERM/SIGINT start one idempotent controlled shutdown; SIGHUP is explicitly not a stop (reload unsupported is reported, tunnels keep running); a second stop signal forces immediate release; exit status distinguishes clean/forced/cleanup-failed; stop during startup releases exactly the partial state created so far. Owner: panel/driver owner.",
+   "id": "G1",
+   "severity": "high",
+   "title": "No signal contract: stop/reload/force semantics, exit codes and stop-during-startup undefined"
+  },
+  {
+   "evidence": "Resource-release order and ownership are undefined on dev. The checklist's test-only 'stop/uninstall removes process, interface and ports' names no order and no partial-failure behaviour. For 21 kernel-side methods, interfaces/routes/firewall rules persist after the process dies; for 28 userspace methods listeners/connections/ports must close; locks/pid/state files and log/status flushing are mentioned nowhere. Releasing in the wrong order (e.g. interface before routes, or state file before verification) or removing resources this instance does not own can break a co-resident tunnel or leave a half-torn-down state a restart then collides with.",
+   "fix": "Reference model: stop accepting new work first, drain/close listeners and connections, then release owned resources in reverse creation order (firewall, routes, interface, ports, lock/pid/state last), only resources this instance created, collect every release error instead of stopping at the first, and verify absence before reporting stopped. Owner: driver owner; kernel-resource list with Network owner.",
+   "id": "G2",
+   "severity": "high",
+   "title": "Release order/ownership undefined: kernel resources outlive the process, partial cleanup unhandled"
+  },
+  {
+   "evidence": "No bounded drain or escalation: nothing caps how long shutdown may wait on in-flight connections or a stuck cleanup step, nothing defines force-kill escalation after a grace deadline, status transitions (running/stopping/stopped/failed) or signal-source observability, and nothing prevents a restart racing the old instance still holding the port/lock. Automation either hangs forever on stop or SIGKILLs and leaks kernel state.",
+   "fix": "Reference model: a named grace deadline bounds draining; on expiry shutdown escalates to forced release and reports forced, not clean; status and the triggering signal are recorded at each transition; a new start is refused while the previous instance is still stopping (port/lock held until verified release). Owner: panel/driver owner; observability with DevOps.",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No drain deadline, force escalation, status transitions or restart-race guard"
+  }
+ ],
+ "not_run": [
+  "No live ctunnel binary run and no real signal injection (SIGTERM/SIGINT/SIGHUP) against a running tunnel on a host: local audit only, per task; the reference model is exercised by the Python tests instead.",
+  "CI not run: dev has no workflow files, so zero check-runs are expected; QA verdict is separate and merge is by ceo-muse after QA."
+ ]
+}
