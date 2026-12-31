@@ -1,0 +1,50 @@
+{
+ "audit": "ctunnel timeout/deadline and cancellation propagation on connect/handshake paths",
+ "author": "Core Developer",
+ "task": "TW-CORE-55",
+ "core": "ctunnel",
+ "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+ "complements": "PR #77 resource-leak, #78 config-validation, #79 concurrency audits; their coverage is not repeated. Audited code surface: driver skeleton PR #27 head 97403d835ed3610ffe00bc79d0308bc80dfd07c8 and hardening PR #70 head 807be6717ffe36dc166bd7475ff606576de8de59; dev itself has no Go code (ctunnel/ = MANIFEST.json + NOTICE.md only).",
+ "gaps": [
+  {
+   "id": "no-context-or-deadline-in-driver-api",
+   "severity": "high",
+   "title": "Blocking lifecycle calls take no context/deadline, so connect/handshake cannot be cancelled",
+   "evidence": "PR #27 driver.go: Runner interface is EnsureBinary() error, Start(cfg Config) error, Stop() error, Alive() bool; Driver.Start/Stop/Reload/EnsureBinary likewise take no context.Context and no timeout. A runner blocked in connect/handshake (peer silent, kernel method waiting) blocks the caller indefinitely; the execution-contract stop triggers (#76: manager cap, cleanup reserve, degraded twice) have no mechanism to interrupt it.",
+   "fix": "Amend the driver contract (on PR #27 after QA ruling, or its successor): every blocking call takes context.Context; Start derives a handshake deadline from config/manager cap; context cancellation must reach the blocking dial/exec wait and return a typed timeout cause (error-codes.v1 timeout), never a bare unknown.",
+   "owner": "Core Developer"
+  },
+  {
+   "id": "no-handshake-timeout-config",
+   "severity": "medium",
+   "title": "No connect/handshake timeout field; only health staleness exists",
+   "evidence": "Config{MethodID, Method, EndpointLabel, Port, InnerMTU, SecretRef} has no timeout/deadline field and Validate bounds none. Health() staleAfter (30s proposal) only marks observations unknown after the fact; it does not bound how long Start/handshake may block, so a half-open handshake can sit in Installing/starting with no deadline while health merely reports unknown.",
+   "fix": "Add explicit bounded connect_timeout/handshake_timeout to the config contract (positive, capped, manager cap wins if smaller), validated before exec; expiry maps to failure_cause=timeout with cap and elapsed in evidence.",
+   "owner": "Core Developer (contract), QA (cap acceptance)"
+  },
+  {
+   "id": "cancel-partial-start-no-cleanup",
+   "severity": "high",
+   "title": "Failed/cancelled Start and Reload do no partial-resource cleanup or rollback",
+   "evidence": "Driver.Start: on runner.Start error it sets ErrorState/ProcessDied and returns, without calling runner.Stop() to remove a partially created process/interface/port. Reload: runner.Stop() then runner.Start(cfg); on Start error the instance is left ErrorState with the old config neither running nor restored and no cleanup call. Cancellation mid-handshake would hit exactly this path.",
+   "fix": "Contract: any Start/Reload failure or cancellation after partial creation must run idempotent cleanup (stop/remove process, interface, ports) and verify absence before reporting; Reload failure must either restore the previous config or report down with cleanup evidence, never silently strand state. Reference model in test_timeout_cancellation_audit.py encodes cancel-releases-resources and reload-failure-cleanup.",
+   "owner": "Core Developer (driver), Network & Lab Engineer (cleanup verification), QA (verify-clean)"
+  }
+ ],
+ "sound": [
+  "Health() staleness: stale observation returns unknown, never up; up requires data-plane on both ends.",
+  "Stop() is idempotent in the skeleton when not running; Validate() is pure and runs before Start/Reload.",
+  "Execution contract #76 stop triggers and cleanup ownership exist; this audit only adds the missing interruption mechanism."
+ ],
+ "fix_applied": "No runtime code on dev to patch and PR #27/#70 heads are QA-gated, so no speculative edit there. This audit plus reference tests land the required deadline/cancellation semantics on dev as an executable target for the contract amendment.",
+ "tests_not_run": [
+  {
+   "test": "live connect/handshake against a peer",
+   "reason": "no server/manager order in TW-CORE-55; #76 gate forbids execution under contract alone"
+  },
+  {
+   "test": "CI on PR head",
+   "reason": "no workflow on dev; zero check-runs is absence of CI, not a pass"
+  }
+ ]
+}
