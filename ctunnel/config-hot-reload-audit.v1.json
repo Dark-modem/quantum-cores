@@ -1,0 +1,49 @@
+{
+  "audit": "ctunnel-config-hot-reload",
+  "version": 1,
+  "task": "TW-CORE-100",
+  "role": "Core Developer",
+  "audited_at_tehran": "2026-12-31",
+  "base": {"repo": "Dark-modem/quantum-cores", "branch": "dev", "sha": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff"},
+  "also_read": [
+    {"pr": 27, "head": "97403d835ed3610ffe00bc79d0308bc80dfd07c8", "note": "driver Reload(): Validate, then runner.Stop(), then runner.Start(cfg); on Start error state=ErrorState/ProcessDied, old config not restored"},
+    {"pr": 2, "head": "0d0bf973db8fd08cd44649ac6668173631940955", "note": "config schema v1: no reloadable/restart-required field classification, no generation"},
+    {"pr": 85, "note": "graceful shutdown audit complements; shutdown drain is not hot reload"}
+  ],
+  "evidence": "On dev, ctunnel/ has only MANIFEST.json + NOTICE.md (no reload contract). The only Reload implementation (PR #27 driver.go) validates syntactically, then stops the running process and starts a new one: every active connection is dropped on every reload, and if Start fails after Stop succeeded the instance is left in ErrorState with the old config never restored.",
+  "gaps": [
+    {
+      "id": "HR-1",
+      "severity": "high",
+      "title": "Reload is Stop+Start: a valid config change drops all active connections",
+      "impact": "Any config edit (even a label/secret-ref rotation) tears down established tunnels; that is a restart, not hot reload, and breaks the task requirement that valid reload must not cut active connections.",
+      "fix": "Atomic generation swap: validate+preflight first, then publish new generation for new sessions only; established sessions keep their generation until natural close or a bounded drain deadline. No process stop for reloadable changes.",
+      "owner": "Core Developer (contract) / ctunnel driver implementer"
+    },
+    {
+      "id": "HR-2",
+      "severity": "high",
+      "title": "No rollback: semantically invalid config destroys the running instance",
+      "impact": "Validate() is syntactic only (ranges/required). A config that passes validation but fails at apply/bind time is discovered only after Stop() succeeded; Start() failure leaves ErrorState/ProcessDied and the previous working config is lost, so an invalid reload breaks active service instead of leaving it untouched.",
+      "fix": "Preflight/apply-to-shadow before swap; any failure before the atomic publish leaves the old generation running and returns config_invalid with the failing stage. Rollback is then trivial because the old generation was never stopped.",
+      "owner": "Core Developer (contract) / ctunnel driver implementer"
+    },
+    {
+      "id": "HR-3",
+      "severity": "medium",
+      "title": "No reloadable vs restart-required classification, generation, or concurrency rule",
+      "impact": "Method/port/MTU changes cannot safely hot-swap the same way as label/secret-ref rotation, but the contract does not distinguish them; concurrent reloads can interleave Stop/Start; there is no monotonic generation or acknowledgement, so panel/QA cannot tell which config a session/health report belongs to.",
+      "fix": "Classify fields (hot: endpoint_label, secret_ref rotation; restart-required: method_id/method, port, inner_mtu), reject restart-required changes via Reload with cause restart_required without touching active sessions, serialise reloads, and stamp every generation/session/health report with a monotonic config generation.",
+      "owner": "Core Developer (contract) / panel consumer (generation surfacing)"
+    }
+  ],
+  "reference_model": {
+    "file": "ctunnel/test_config_hot_reload_audit.py",
+    "semantics": "Validate+preflight before publish; atomic generation swap for new sessions; established sessions pinned to their generation; failed preflight leaves old generation untouched; restart-required field change rejected without dropping sessions; generations monotonic; concurrent reload rejected while one is in flight."
+  },
+  "tests_not_run": [
+    "Live hot reload against a running ctunnel with real connections: not run - no manager order/server authorisation; lab/QA gate.",
+    "CI: not run - no workflow on dev; zero check-runs is absence of CI, not a pass."
+  ],
+  "merge_note": "PR to dev only, never main. Not merge-ready without a separate QA verdict; merge is by ceo-muse after QA."
+}
