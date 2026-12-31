@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dark-modem.example/schemas/gost-config.v1.json",
+  "title": "gost tunnel config",
+  "description": "Versioned gost config contract (schema_version 1). Method ids/names mirror gost/MANIFEST.json. Secrets are referenced, never embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "method_id",
+    "method",
+    "endpoint_label"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "core": {
+      "const": "gost"
+    },
+    "method_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 37
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "relay+tcp",
+        "relay+tls",
+        "relay+mtls",
+        "relay+ws",
+        "relay+mws",
+        "relay+dtls",
+        "relay+quic",
+        "relay+http3",
+        "relay+h3",
+        "relay+wt",
+        "relay+grpc",
+        "relay+http2",
+        "relay+h2",
+        "relay+kcp",
+        "relay+icmp",
+        "relay+ftcp",
+        "relay+ssh",
+        "relay+sshd",
+        "relay+obfs-http",
+        "relay+obfs-tls",
+        "relay+pht",
+        "relay+utls",
+        "rtcp",
+        "rudp",
+        "ss",
+        "socks5",
+        "socks4",
+        "http-proxy",
+        "forward-local",
+        "forward-remote",
+        "tun",
+        "tap",
+        "redirect-tcp",
+        "redirect-udp",
+        "sni",
+        "dns",
+        "masque"
+      ]
+    },
+    "endpoint_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
