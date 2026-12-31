@@ -1,0 +1,45 @@
+{
+ "audit": "ctunnel graceful-shutdown drain, transport-specific: connectionless/kernel flow expiry, TCP accept-queue and half-open handling, queued-packet accounting",
+ "author": "Core Developer",
+ "task": "TW-CORE-131",
+ "core": "ctunnel",
+ "dev_head": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+ "audited_at_tehran": "2026-12-31 ~08:30 Asia/Tehran",
+ "complements": "TW-CORE-70 (#85) and TW-CORE-102 (#104) define generic stop-accepting/drain-deadline/forced-stop; TW-CORE-123 (#114) defines signal contract and resource-release order; TW-CORE-129/130 (#117) backoff/jitter. This audit does not repeat those: it covers only what a connection-centric drain cannot express for ctunnel's actual method mix. Term check of the #85/#104 audit JSONs: udp=0, packet=0, conntrack=0, backlog=0, SYN=0 in both.",
+ "evidence_checked": [
+  "dev b438600c re-read: ctunnel/ has MANIFEST.json, NOTICE.md, hardening-review.v1.json, hardening/{go.mod,hardening.go,hardening_test.go}, limited-test-checklist.v1.json and 2 python tests; no listener, socket, flow-table or shutdown code on dev, and hardening.go is pure input validation owning no connection or flow state",
+  "MANIFEST.json: 49 methods by transport = udp 23, raw-ip 17, tcp 8, icmp 1; 28 userspace, 21 kernel-side. So 41 of 49 methods have no TCP-style FIN/accept lifecycle for a generic 'drain active connections' rule to act on",
+  "open PRs #85, #104, #114 re-read: generic admission/drain/signal semantics only; none classifies drain behaviour per transport, none mentions the accept queue/backlog, queued packets, or flow-table/conntrack expiry"
+ ],
+ "gaps": [
+  {
+   "id": "connectionless-and-kernel-flows-have-no-drain-semantics",
+   "severity": "high",
+   "title": "UDP/raw-IP/kernel flows (41/49 methods) cannot 'drain' like TCP; no flow-expiry rule exists",
+   "evidence": "A UDP or raw-IP tunnel has no accept, no FIN and no peer-visible close: 'stop accepting' can only mean stop creating new flow-table/conntrack entries, and 'drain active connections' can only mean let existing flows expire. Nothing on dev or in #85/#104/#114 states: new-flow refusal cause/counter during shutdown, whether an existing flow's idle timeout is shortened to fit the drain deadline or the hard deadline force-expires it, whether a flow that stays active (packets keep arriving) can extend shutdown, or the order vs kernel interface/route/rule removal for the 21 kernel-side methods. Without this, shutdown either waits out full idle timeouts (minutes, past any drain deadline) or silently blackholes live flows when rules are removed first.",
+   "fix": "Per-transport drain contract (reference model in test): entering draining refuses new flow entries with counted cause shutting_down; each existing flow gets expiry = min(last_seen + idle_timeout, drain_deadline) and activity during drain does not extend past the deadline; at expiry the flow entry is removed with reason idle_expired or drain_deadline; kernel rules/interfaces are removed only after flow count reaches zero or deadline force-expires the remainder, and the report separates idle-expired from forced.",
+   "owner": "Core Developer (semantics), Network & Lab Engineer (kernel/flow-table values), QA (flow-expiry verdict)"
+  },
+  {
+   "id": "tcp-accept-queue-and-half-open-not-classified",
+   "severity": "medium",
+   "title": "TCP accept-queue (completed handshake, not yet accepted) and half-open states have no shutdown class",
+   "evidence": "#85 covers incomplete handshakes and established connections, but not the third state: handshake completed in the kernel accept queue, application has not accepted yet. It is neither 'new connection' (peer believes it is connected) nor an inventoried active connection, so a generic drain can drop it uncounted or, worse, accept it after draining started and then kill it. SYN-received half-open entries likewise have no stated abort/count rule distinct from application handshake abort.",
+   "fix": "Classify at drain start: established = drain to deadline; accept-queue = reject immediately with counted cause accept_queue_shutdown (never accept after draining begins); SYN-received/half-open = abort immediately, counted separately from application-handshake aborts. Reference model encodes the three classes and their counters.",
+   "owner": "Core Developer (semantics), QA (accept-queue evidence)"
+  },
+  {
+   "id": "queued-packets-flush-or-discard-unaccounted",
+   "severity": "medium",
+   "title": "Packets queued at shutdown have no flush budget or discard accounting",
+   "evidence": "For UDP/raw-IP/kernel methods the in-flight unit is a queued packet, not a connection. No rule states whether queued packets are flushed before flow expiry, with what time/byte budget, or counted when discarded; a drain that expires flows first silently discards the queue, and one that flushes unbounded can overrun the deadline on a backed-up queue.",
+   "fix": "Bounded flush: queued packets flush until min(queue empty, flush budget inside the drain deadline); remainder discarded and counted per flow with reason drain_deadline; report {flushed, discarded} alongside flow counts so data loss at shutdown is a number, not a surprise. Reference model encodes budget + accounting.",
+   "owner": "Core Developer (semantics), Network & Lab Engineer (budget values), QA (loss accounting verdict)"
+  }
+ ],
+ "fix_applied": "Audit JSON + test_connection_drain_transport_audit.py reference model only; no upstream/binary code changed and no runtime capability invented, because dev has no shutdown/flow code to patch and earlier PR heads are QA-gated.",
+ "tests_not_run": [
+  "Live ctunnel binary shutdown under real UDP/kernel flows: not run - local audit only, no server/host authorization in this task",
+  "CI: not run - no workflow exists on dev, so zero check-runs is absence of CI, not a pass"
+ ]
+}
