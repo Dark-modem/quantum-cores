@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dark-modem.example/schemas/waterwall-config.v1.json",
+  "title": "waterwall tunnel config",
+  "description": "Versioned waterwall config contract (schema_version 1). Method ids/names mirror waterwall/MANIFEST.json. Secrets are referenced, never embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "method_id",
+    "method",
+    "endpoint_label"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "core": {
+      "const": "waterwall"
+    },
+    "method_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "quic",
+        "kcp",
+        "enet",
+        "reality",
+        "trojan",
+        "vless",
+        "vmess",
+        "wireguard",
+        "rtmp",
+        "gns",
+        "bgp4",
+        "http",
+        "socks5",
+        "fake-tcp",
+        "obfuscator",
+        "connection-fisher",
+        "connection-stripe",
+        "mux"
+      ]
+    },
+    "endpoint_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
