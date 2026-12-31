@@ -1,0 +1,75 @@
+{
+ "audit": "ctunnel behaviour under file-descriptor exhaustion and controlled rejection of new connections on fresh dev",
+ "audited_at_tehran": "2026-12-31 ~07:10 Asia/Tehran",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "fd_exhaustion_policy_in_current_scope": false,
+ "fix_applied": "Audit JSON + test_fd_exhaustion_audit.py reference model only; no upstream/binary code changed and no fd-management capability invented.",
+ "gaps": [
+  {
+   "evidence": "emfile/enfile/nofile/ulimit/descriptor 0 across dev, driver and contract. Nothing relates the process descriptor limit to max_conn x fds-per-connection (28/49 methods are userspace; reverse-L4/stealth/udp-crypt connections hold peer + inner sockets), and nothing reserves fds for DNS, logging, config reload, health/control or accepting-and-rejecting, so data connections can consume every descriptor and the control plane then fails in unrelated-looking ways.",
+   "fix": "Contract: required NOFILE >= reserve + max_conn * fds_per_conn, validated at startup with a named error when undersized (reference model). Owner: manager + driver/contract owner; per-method fd costs from lab measurement, not guessed.",
+   "id": "G1",
+   "severity": "high",
+   "title": "No fd budget or reserve: NOFILE is never sized against connection load"
+  },
+  {
+   "evidence": "backlog 0 on dev/driver/contract and no rejection semantics anywhere checked. The classic failure modes are all unaddressed: an accept loop that retries EMFILE immediately busy-spins a CPU (compounding TW-CORE-115 starvation), a loop that exits kills the tunnel, and leaving connections in the backlog gives clients silent timeouts instead of a controlled rejection with a reason/retry signal. Existing connections vs new arrivals, and half-open cleanup freeing fds, are likewise undefined.",
+   "fix": "Reference model: admit new connections only above a reserve watermark; on EMFILE back off (capped, no busy loop) and use a reserved emergency fd to accept-and-reject gracefully with an auditable reason; existing/control work is never shed to admit new arrivals. Owner: contract owner + QA.",
+   "id": "G2",
+   "severity": "high",
+   "title": "Accept-path behaviour on EMFILE/ENFILE and controlled rejection are undefined"
+  },
+  {
+   "evidence": "No fd-usage metric/threshold, no distinction between process EMFILE and system-wide ENFILE (different owners and remedies), no way to tell a descriptor leak from legitimate load, and no low-watermark hysteresis, so admission can flap at the limit and operators learn of exhaustion only from client failures.",
+   "fix": "Reference model: usage is classified ok/warn/exhausted against explicit watermarks, admission resumes only below the low watermark, and EMFILE vs ENFILE are named separately in the rejection/audit record. Owner: panel/driver owner; observability with DevOps.",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No fd observability, EMFILE-vs-ENFILE distinction, leak detection or resume hysteresis"
+  }
+ ],
+ "heads": {
+  "connection_flood_audit_pr_102_head": "ad257439305f",
+  "cpu_starvation_audit_pr_110_head": "a95723aadaeba",
+  "driver_pr_27_head": "97403d835ed3",
+  "execution_contract_pr_76_head": "ea08dfc62236",
+  "quantum_cores_dev": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+  "resource_bounds_audit_pr_82_head": "91bf81548e10"
+ },
+ "merge_note": "PR only to dev, never main. Not merge-ready without a separate QA verdict; merge by ceo-muse.",
+ "not_executed": [
+  {
+   "owner": "Network & Lab Engineer, under a separate manager order",
+   "what": "Live fd-exhaustion test with the ctunnel binary (lowered NOFILE, connection flood, EMFILE/ENFILE behaviour, controlled rejection, recovery)",
+   "why": "binary not in this repo and no server/lab execution authorized"
+  },
+  {
+   "owner": "manager + QA",
+   "what": "Measuring per-method fds-per-connection and choosing production NOFILE/reserve/watermark values",
+   "why": "needs lab measurement; values must not be guessed here"
+  },
+  {
+   "owner": "DevOps CI; merge owner CEO Muse",
+   "what": "CI on this PR",
+   "why": "no workflow on dev; zero check-runs is absence of CI, not a pass; separate QA verdict still required"
+  }
+ ],
+ "scope_checked": [
+  {
+   "finding": "MANIFEST.json + NOTICE.md + hardening/ + hardening-review + limited-test checklist; no driver on dev, no workflow; 49 methods, 28 userspace. Term counts across all dev ctunnel files: emfile/enfile/nofile/ulimit/descriptor/backlog/'too many' all 0. hardening.go accept 1 / reject 4 are config-validation wording, not connection admission. No fd budget, reserve or EMFILE behaviour anywhere on dev.",
+   "surface": "ctunnel/ on fresh dev b438600c"
+  },
+  {
+   "finding": "driver.go: all fd terms 0. execution-contract: reserve 1, exhaust 1, limit 3, but emfile/enfile/nofile/ulimit/descriptor/backlog 0 — no descriptor sizing against connection limits and no accept-loop behaviour on EMFILE.",
+   "surface": "driver PR #27 and execution-contract PR #76 (open, QA-gated, not edited)"
+  },
+  {
+   "finding": "PR #82 mentions 'file descriptor' once beside max_conn (5) and PR #102 mentions fd once beside backlog (3), but neither defines NOFILE sizing, an fd reserve for control/log/DNS, EMFILE/ENFILE handling, controlled-rejection semantics, or resume hysteresis. Connection-count limits without fd accounting do not bound descriptor use: each userspace connection can hold several fds (listener share, peer socket, inner socket, files).",
+   "surface": "resource-bounds audit PR #82 and connection-flood audit PR #102"
+  }
+ ],
+ "statement": "File-descriptor-exhaustion behaviour is NOT defined in the current ctunnel scope: no manifest field, driver option or contract clause sizes NOFILE against max connections, reserves descriptors for control-plane work, or says what the accept path does on EMFILE/ENFILE, and this audit does not invent runtime behaviour in the upstream binary. The gaps below are the contract that must be decided before connection limits can be trusted.",
+ "task": "TW-CORE-117",
+ "weekly_limit_percent": 15,
+ "weekly_limit_reset_at": "2027-01-02T07:55:00+03:30"
+}
