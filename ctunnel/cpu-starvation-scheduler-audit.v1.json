@@ -1,0 +1,74 @@
+{
+ "audit": "ctunnel behaviour under CPU starvation and scheduler delay on fresh dev",
+ "audited_at_tehran": "2026-12-31 ~07:00 Asia/Tehran",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "cpu_starvation_policy_in_current_scope": false,
+ "fix_applied": "Audit JSON + test_cpu_starvation_scheduler_audit.py reference model only; no upstream/binary code changed and no CPU-scheduling capability invented.",
+ "gaps": [
+  {
+   "evidence": "cpu/quota/cgroup/priority/nice/gomaxprocs 0 across manifest, hardening, driver and contract, although 28/49 methods are userspace (all udp-crypt, stealth, reverse-l4 and gaming). Nothing bounds engine CPU, reserves capacity for keepalive/health/control, or says what is shed first under saturation, so bulk data forwarding can starve the very timers that detect dead peers, and an unbounded queue converts CPU shortage into memory growth and ever-older packets.",
+   "fix": "Decide an explicit CPU budget plus a shedding order in the contract (reference model: control/keepalive work is admitted before bulk data, queues are bounded, bulk is shed first and counted). Owner: manager + driver/contract owner; budget values from lab measurement, not guessed.",
+   "id": "G1",
+   "severity": "high",
+   "title": "No CPU budget or load-shedding order: control plane and data plane starve together"
+  },
+  {
+   "evidence": "timer/ticker/monotonic/deadline/jitter 0 in manifest, hardening, driver and contract. Nothing requires a monotonic clock, an absolute (drift-free) schedule, or a missed-tick rule: a sleep(interval) loop drifts by the lateness of every wakeup, a catch-up loop fires a burst of stale keepalives after a stall, and a keepalive/health deadline measured from a descheduled process declares a healthy peer dead (or reaps a non-idle connection, PR #109) purely because the local scheduler was late.",
+   "fix": "Reference model: deadlines are absolute on a monotonic clock (next = start + n*interval), missed ticks coalesce into one firing, measured local lag extends a dead-peer deadline by at most a capped amount, and lag beyond the starvation threshold yields 'degraded/local-starved', never a peer-dead verdict on local evidence alone. Owner: contract owner + QA.",
+   "id": "G2",
+   "severity": "high",
+   "title": "Timer behaviour under scheduler delay is undefined: drift, burst catch-up and false dead-peer verdicts"
+  },
+  {
+   "evidence": "No lag/runqueue-delay metric, degraded-vs-dead health distinction or restart condition anywhere checked (health occurs, but with no lag input). A watchdog or supervisor that restarts the engine because its health timer fired late adds reconnect load to an already saturated host, and repeated restarts under sustained CPU pressure become a restart/reconnect storm with no backoff tied to the cause.",
+   "fix": "Reference model: health reports measured lag and classifies on-time / late-tolerated / starved; a restart requires peer-side or process-failure evidence, not local lag alone, and repeated starvation restarts back off. Owner: panel/driver owner; observability with DevOps.",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No scheduler-lag observability and no restart guard: starvation looks like failure and restarts amplify it"
+  }
+ ],
+ "heads": {
+  "driver_pr_27_head": "97403d835ed3",
+  "execution_contract_pr_76_head": "ea08dfc62236",
+  "idle_timeout_audit_pr_109_head": "6c216b83ffef",
+  "keepalive_audit_pr_101_head": "3e21f8d3d66e",
+  "quantum_cores_dev": "b438600cfd37e598f9fe2e377df9bcc2da6c4634"
+ },
+ "merge_note": "PR only to dev, never main. Not merge-ready without a separate QA verdict; merge by ceo-muse.",
+ "not_executed": [
+  {
+   "owner": "Network & Lab Engineer, under a separate manager order",
+   "what": "Live CPU-starvation test with the ctunnel binary (cgroup CPU quota / competing load, keepalive and health behaviour, throughput and lag measurement)",
+   "why": "binary not in this repo and no server/lab execution authorized"
+  },
+  {
+   "owner": "manager + QA",
+   "what": "Choosing production CPU budget, lag thresholds and shedding limits per family",
+   "why": "needs lab measurement on representative hosts; values must not be guessed here"
+  },
+  {
+   "owner": "DevOps CI; merge owner CEO Muse",
+   "what": "CI on this PR",
+   "why": "no workflow on dev; zero check-runs is absence of CI, not a pass; separate QA verdict still required"
+  }
+ ],
+ "scope_checked": [
+  {
+   "finding": "MANIFEST.json + NOTICE.md + hardening/ (hardening.go, hardening_test.go) + hardening-review.v1.json + limited-test-checklist.v1.json; no driver on dev, no workflow. 49 methods, 28 userspace=true and 21 userspace=false, families kernel-l3 16, udp-crypt 11, reverse-l4 9, kernel-l2 7, gaming 4, stealth 2. Method keys are only family/id/ipver/layer/mikrotik/name/needs_port/overhead/title/transport/userspace: no cpu, scheduler, timer, priority or quota field. Manifest term counts: cpu/schedul/starve/timer/timeout/keepalive/watchdog/priority/nice/cgroup/quota/deadline/jitter/latency all 0; 'delay' 1, only in the game-kcp title '5ms NoDelay'. hardening.go: health 1, all cpu/scheduler terms 0.",
+   "surface": "ctunnel/ on fresh dev b438600c"
+  },
+  {
+   "finding": "driver.go health 7, execution-contract clock 4, but cpu/schedul/starve/timer/watchdog/priority/cgroup/quota/deadline/jitter/latency/gomaxprocs/goroutine/ticker/monotonic all 0 in both. No CPU budget, scheduler-lag bound or missed-tick policy in the Quantum-side contract.",
+   "surface": "driver PR #27 and execution-contract PR #76 (open, QA-gated, not edited)"
+  },
+  {
+   "finding": "PR #101 sets keepalive interval/timeout semantics and PR #109 idle reaping, but neither defines what happens when the local process itself is descheduled: a late timer wakeup is indistinguishable from a dead peer or an idle connection in those contracts.",
+   "surface": "keepalive/dead-peer audit PR #101 and idle-timeout audit PR #109"
+  }
+ ],
+ "statement": "CPU-starvation / scheduler-delay behaviour is NOT defined in the current ctunnel scope: no manifest field, driver option or contract clause sets a CPU budget, a scheduler-lag bound, a monotonic-clock requirement or a missed-tick rule, and this audit does not invent runtime behaviour in the upstream binary. The 28 userspace methods run in the ctunnel-engine process, so their data plane and every control timer share whatever CPU the host scheduler gives them; the gaps below are the contract that must be decided before health/keepalive verdicts are trusted under load.",
+ "task": "TW-CORE-115",
+ "weekly_limit_percent": 15,
+ "weekly_limit_reset_at": "2027-01-02T07:55:00+03:30"
+}
