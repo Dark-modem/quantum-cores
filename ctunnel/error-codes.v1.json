@@ -1,0 +1,171 @@
+{
+ "schema": "ctunnel-error-codes.v1",
+ "core": "ctunnel",
+ "author": "Core Developer",
+ "task": "TW-CORE-47",
+ "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+ "canonical_source": "quantum-cores PR #4 ctunnel/health-contract.v1.json failure_causes (head ffba2f9c981f1ceb79e95ec396d635ccd70dbbc7), itself bound to quantum-panel PR #40 status contract; not on dev yet",
+ "execution_contract": "quantum-cores PR #76 ctunnel/execution-contract.v1.json (head ea08dfc62236480aeae598becb4d293bb9b256f2), not on dev yet",
+ "rules": [
+  "failure_cause is a code from this list only; free-text causes are rejected (aligns with #76 log_scrubbing: failure_cause from runbook vocabulary, endpoint_label only, no secret/raw IP)",
+  "every record carries code, tunnel_status, observed_at, method id/name, owner and evidence link; metrics only in up/degraded/failover, null never zero-filled",
+  "unknown is never a final verdict; a separate QA ruling is required and green CI alone is not readiness",
+  "server execution still needs a separate manager order per #76 gate; this contract alone authorizes no run"
+ ],
+ "error_codes": [
+  {
+   "code": "link_down",
+   "meaning": "Carrier link/interface down on at least one end; data plane cannot pass.",
+   "tunnel_status": "down",
+   "expected_behaviour": "Stop scenario, capture interface/route state both ends, do not retry until link restored; cleanup per execution contract.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "interface state + routes both ends with observed_at, scrubbed log link with SHA-256, method id/name"
+  },
+  {
+   "code": "peer_unreachable",
+   "meaning": "Peer endpoint not reachable (no handshake/echo) while local process/interface are up.",
+   "tunnel_status": "down",
+   "expected_behaviour": "Stop after manager cap; check endpoint_label binding and peer state; no silent endpoint change.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "reachability probe raw values or null with reason, both-end health, timestamps Tehran+UTC"
+  },
+  {
+   "code": "process_died",
+   "meaning": "ctunnel process exited or was killed unexpectedly.",
+   "tunnel_status": "down",
+   "expected_behaviour": "Capture exit status/signal and scrubbed log tail; one restart only if contract scenario allows, else stop and cleanup.",
+   "owner": "Core Developer",
+   "evidence_required": "exit code/signal, process list before/after, scrubbed log SHA-256"
+  },
+  {
+   "code": "panel_unreachable",
+   "meaning": "Agent cannot reach panel; desired state/reporting channel broken.",
+   "tunnel_status": "unknown",
+   "expected_behaviour": "Do not start new scenarios; existing tunnel state is unverified, report as unknown not down.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "last successful contact time, probe result, agent/panel versions from QA P1 note"
+  },
+  {
+   "code": "agent_unreachable",
+   "meaning": "Panel cannot reach agent; no fresh observation past stale threshold.",
+   "tunnel_status": "unknown",
+   "expected_behaviour": "Mark unknown (never down) until fresh observation; escalate to Network, no config push assumed applied.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "last heartbeat/observed_at, stale_after_s used, probe result"
+  },
+  {
+   "code": "auth_failed",
+   "meaning": "Authentication/secret resolution failed; secret value itself never logged.",
+   "tunnel_status": "down",
+   "expected_behaviour": "Stop immediately; do not retry with another secret; quarantine any log containing secret material per #76.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "secret_ref name only (never value), failure stage, scrubbed/quarantine record"
+  },
+  {
+   "code": "config_invalid",
+   "meaning": "Config/manifest binding invalid: method id-name mismatch, port rule, endpoint label, arch/sha256, or version differing from manifest.",
+   "tunnel_status": "disabled",
+   "expected_behaviour": "Fail before exec/traffic; fix config and re-validate; never run with a guessed correction.",
+   "owner": "Core Developer",
+   "evidence_required": "validation result per input, manifest version/tag, deployed version if any"
+  },
+  {
+   "code": "method_unsupported",
+   "meaning": "Method not supported on this arch/kernel/host combination.",
+   "tunnel_status": "disabled",
+   "expected_behaviour": "Do not substitute another method silently; record method/arch and stop that scenario.",
+   "owner": "Core Developer",
+   "evidence_required": "method id/name, arch, kernel/host capability evidence"
+  },
+  {
+   "code": "packet_loss_breach",
+   "meaning": "Measured packet loss above scenario threshold while data plane passes.",
+   "tunnel_status": "degraded",
+   "expected_behaviour": "Continue only within scenario rules; report raw loss, never coefficient-adjusted.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "raw loss values, repetitions, threshold, observed_at per measurement"
+  },
+  {
+   "code": "jitter_breach",
+   "meaning": "Measured jitter above scenario threshold while data plane passes.",
+   "tunnel_status": "degraded",
+   "expected_behaviour": "As packet_loss_breach: raw values only, verdict with owner.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "raw jitter values, threshold, repetitions, timestamps"
+  },
+  {
+   "code": "rtt_breach",
+   "meaning": "Measured RTT above scenario threshold while data plane passes.",
+   "tunnel_status": "degraded",
+   "expected_behaviour": "As packet_loss_breach: raw values only, verdict with owner.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "raw RTT values, threshold, repetitions, timestamps"
+  },
+  {
+   "code": "resource_exhausted",
+   "meaning": "CPU/RAM/disk/fd exhaustion on a test end threatens the host or neighbours.",
+   "tunnel_status": "down",
+   "expected_behaviour": "Stop immediately per #76; cleanup and verify absence before any new run.",
+   "owner": "Network & Lab Engineer",
+   "evidence_required": "resource snapshot both ends, cleanup verification per item, baseline comparison"
+  },
+  {
+   "code": "timeout",
+   "meaning": "Operation/health check exceeded its manager cap without a more specific cause.",
+   "tunnel_status": "down",
+   "expected_behaviour": "Stop at cap, never extend silently; record cap and elapsed; classify more specifically if evidence allows.",
+   "owner": "QA",
+   "evidence_required": "cap value, start/end Tehran+UTC, last observed state both ends"
+  },
+  {
+   "code": "unknown",
+   "meaning": "Failure observed but cause not yet classified; honest placeholder, never a final verdict.",
+   "tunnel_status": "unknown",
+   "expected_behaviour": "Keep collecting evidence; QA must not accept unknown as final without a named follow-up owner.",
+   "owner": "QA",
+   "evidence_required": "raw observations, what was ruled out, follow-up owner and next check"
+  },
+  {
+   "code": "permission_denied",
+   "meaning": "EXTENSION (PR #4): missing CAP_NET_ADMIN/CAP_NET_RAW, kernel module or sysctl for kernel/raw methods; maps_to_canonical=config_invalid until taxonomy gains a typed permission cause.",
+   "tunnel_status": "disabled",
+   "expected_behaviour": "Fail before traffic; do not run privileged workarounds without manager order; consumers fall back to config_invalid.",
+   "owner": "Core Developer",
+   "evidence_required": "missing capability/module/sysctl name, method id/name, arch; no secret material",
+   "extension": true,
+   "maps_to_canonical": "config_invalid"
+  }
+ ],
+ "inconsistencies_with_execution_contract_76": [
+  {
+   "stop_trigger": "any secret, credential or raw endpoint IP appears in logs or metrics",
+   "gap": "no canonical failure_cause for log-scrubbing/quarantine events; closest is auth_failed but that means auth failure, not a leak. Needs a taxonomy addition or an explicit non-code quarantine record type."
+  },
+  {
+   "stop_trigger": "cleanup leaves a process, interface or port behind after stop/uninstall",
+   "gap": "no canonical code for cleanup/verify-clean failure; process_died is the opposite event. QA verify-clean failures currently have no code."
+  },
+  {
+   "stop_trigger": "traffic leaves limited-test scope / touches production; manager time/cost cap reached; clock synchronisation lost; cleanup reserve begins",
+   "gap": "governance/stop conditions with no failure_cause; they must be recorded as stop reasons, not forced into timeout/unknown. #76 report step should name a stop_reason field distinct from failure_cause."
+  },
+  {
+   "stop_trigger": "deployed commit/version differs from manifest or QA P1 note",
+   "gap": "mapped here to config_invalid, but #76 does not state that mapping; panel/agent version drift may deserve its own code."
+  },
+  {
+   "stop_trigger": "same step fails three times; register problem and wait for manager review",
+   "gap": "attempt-limit escalation has no code; record the underlying code plus attempt count, do not invent a code per attempt."
+  }
+ ],
+ "tests_not_run": [
+  {
+   "test": "test-server execution",
+   "reason": "no manager order/vault authorization in TW-CORE-47; #76 gate forbids execution under the contract alone"
+  },
+  {
+   "test": "CI on PR head",
+   "reason": "no workflow on dev; zero check-runs is absence of CI, not a pass"
+  }
+ ]
+}
