@@ -1,0 +1,195 @@
+{
+  "core": "xray",
+  "catalog_version": 1,
+  "source": "xray/MANIFEST.json",
+  "method_count": 17,
+  "methods": [
+    {
+      "id": 1,
+      "name": "vless+tcp+reality",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 2,
+      "name": "vless+xhttp+reality",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 3,
+      "name": "vless+grpc+reality",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 4,
+      "name": "vless+tcp+tls",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 5,
+      "name": "vless+ws+tls",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 6,
+      "name": "vless+httpupgrade",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 7,
+      "name": "vless+mkcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 8,
+      "name": "vless+xhttp+tls",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 9,
+      "name": "vmess+ws+tls",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 10,
+      "name": "vmess+tcp+reality",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 11,
+      "name": "trojan+tcp+tls",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 12,
+      "name": "shadowsocks",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 13,
+      "name": "socks/http-in",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 14,
+      "name": "wireguard-inout",
+      "family": "tunnel",
+      "layer": "L3",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 15,
+      "name": "hysteria-inout",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 16,
+      "name": "masque-inout",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 17,
+      "name": "tun-in",
+      "family": "tunnel",
+      "layer": "L3",
+      "transport": "any",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}

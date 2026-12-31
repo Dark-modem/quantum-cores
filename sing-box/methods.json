@@ -1,0 +1,184 @@
+{
+  "core": "sing-box",
+  "catalog_version": 1,
+  "source": "sing-box/MANIFEST.json",
+  "method_count": 16,
+  "methods": [
+    {
+      "id": 1,
+      "name": "vless",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 58
+    },
+    {
+      "id": 2,
+      "name": "vmess",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 64
+    },
+    {
+      "id": 3,
+      "name": "trojan",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 58
+    },
+    {
+      "id": 4,
+      "name": "shadowsocks",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 60
+    },
+    {
+      "id": 5,
+      "name": "hysteria2",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": 72
+    },
+    {
+      "id": 6,
+      "name": "hysteria",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": 72
+    },
+    {
+      "id": 7,
+      "name": "tuic",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": 70
+    },
+    {
+      "id": 8,
+      "name": "anytls",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 58
+    },
+    {
+      "id": 9,
+      "name": "shadowtls",
+      "family": "obfuscation",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 62
+    },
+    {
+      "id": 10,
+      "name": "ssh",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 58
+    },
+    {
+      "id": 11,
+      "name": "snell",
+      "family": "proxy",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 58
+    },
+    {
+      "id": 12,
+      "name": "socks-http",
+      "family": "ingress",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 0
+    },
+    {
+      "id": 13,
+      "name": "wireguard",
+      "family": "kernel-l3",
+      "layer": "L3",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 60
+    },
+    {
+      "id": 14,
+      "name": "openvpn",
+      "family": "proxy",
+      "layer": "L3",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 74
+    },
+    {
+      "id": 15,
+      "name": "tun",
+      "family": "tun",
+      "layer": "L3",
+      "transport": "any",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 0
+    },
+    {
+      "id": 16,
+      "name": "tailscale",
+      "family": "mesh",
+      "layer": "L3",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": false,
+      "userspace": true,
+      "overhead": 60
+    }
+  ]
+}

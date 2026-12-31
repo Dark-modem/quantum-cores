@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dark-modem.example/schemas/sing-box-config.v1.json",
+  "title": "sing-box tunnel config",
+  "description": "Versioned sing-box config contract (schema_version 1). Method ids/names mirror sing-box/MANIFEST.json. Secrets are referenced, never embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "method_id",
+    "method",
+    "endpoint_label"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "core": {
+      "const": "sing-box"
+    },
+    "method_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "vless",
+        "vmess",
+        "trojan",
+        "shadowsocks",
+        "hysteria2",
+        "hysteria",
+        "tuic",
+        "anytls",
+        "shadowtls",
+        "ssh",
+        "snell",
+        "socks-http",
+        "wireguard",
+        "openvpn",
+        "tun",
+        "tailscale"
+      ]
+    },
+    "endpoint_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
