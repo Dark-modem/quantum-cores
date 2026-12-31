@@ -1,0 +1,14 @@
+{
+  "index_version": 1,
+  "core": "ctunnel",
+  "contracts": [
+    {"name": "config-schema", "version": 1, "file": "config-schema.v1.json", "validator": "validate_ctunnel_config.py", "pr": 2},
+    {"name": "methods-catalog", "version": 1, "file": "methods.json", "validator": "generate_methods_catalog.py --check", "pr": 3},
+    {"name": "health-error", "version": 1, "file": "health-contract.v1.json", "validator": "validate_health.py", "pr": 4},
+    {"name": "structured-log", "version": 1, "file": "log-contract.v1.json", "validator": "validate_log.py", "pr": 5},
+    {"name": "metrics", "version": 1, "file": "metrics-contract.v1.json", "validator": "validate_metrics.py", "pr": 6},
+    {"name": "lifecycle", "version": 1, "file": "lifecycle-contract.v1.json", "validator": "validate_lifecycle.py", "pr": 7}
+  ],
+  "single_command": "python3 ctunnel/conformance.py",
+  "dependencies": "PRs #2-#7 in Dark-modem/quantum-cores; run after they merge, or with their files present."
+}
