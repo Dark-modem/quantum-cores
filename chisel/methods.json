@@ -1,0 +1,19 @@
+{
+  "core": "chisel",
+  "catalog_version": 1,
+  "source": "chisel/MANIFEST.json",
+  "method_count": 1,
+  "methods": [
+    {
+      "id": 1,
+      "name": "reverse-tcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}
