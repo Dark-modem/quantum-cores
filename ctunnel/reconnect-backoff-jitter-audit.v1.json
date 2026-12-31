@@ -1,0 +1,58 @@
+{
+  "task": "TW-CORE-129",
+  "role": "Core Developer",
+  "title": "ctunnel reconnect backoff / jitter / anti-synchronisation audit",
+  "audited_at_tehran": "2026-12-31 ~08:12 Asia/Tehran",
+  "weekly_limit_percent": 16,
+  "weekly_limit_reset_at": "2027-01-02T07:55:00+03:30",
+  "repo": "Dark-modem/quantum-cores",
+  "base_branch": "dev",
+  "base_sha": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+  "scope": "Local audit only. No capability invented, no upstream/binary code changed. Complements TW-CORE-109/PR #107 (roaming/reconnect), TW-CORE-125/PR #115 (link flapping/restart loop) and TW-CORE-96/PR #101 (keepalive/dead-peer) without repeating them: this audit is only the delay distribution between reconnect attempts and its de-synchronisation across connections.",
+  "evidence_on_dev": {
+    "ctunnel_files_read": 9,
+    "term_counts": {
+      "backoff": 0, "reconnect": 0, "retry": 0, "exponential": 0,
+      "thundering": 0, "stagger": 0, "singleflight": 0, "coalesc": 0,
+      "jitter": "1 hit in ctunnel/limited-test-checklist.v1.json, only as an RTT metric title ('RTT avg/min/max, jitter, loss'), not a reconnect delay",
+      "delay": "1 hit in ctunnel/MANIFEST.json, only inside a method title ('5ms NoDelay'), not a reconnect delay",
+      "random": "1 hit in ctunnel/MANIFEST.json, only 'Random-magic header', not delay randomisation"
+    },
+    "workflows_on_dev": 0,
+    "dev_head_check_runs": 0,
+    "open_prs_to_dev": 113
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "severity": "high",
+      "title": "No reconnect backoff schedule contract",
+      "finding": "Nothing on dev defines initial delay, multiplier, delay cap, maximum attempts or maximum elapsed reconnect time, when the attempt counter resets (on connect, or only after a stable period), or which failures are fatal (auth/config) versus transient. A fixed or immediate retry hammers a recovering endpoint; an uncapped exponential makes recovery arbitrarily slow; resetting on a flapping connect restarts the storm every cycle.",
+      "fix_contract": "Bounded exponential schedule: delay_n = min(cap, initial * multiplier^n) with explicit initial/multiplier/cap, max attempts and max elapsed budget, counter reset only after a defined stable-connected period, fatal error classes stop immediately, and a server Retry-After hint acts as a floor, never shortened."
+    },
+    {
+      "id": "G2",
+      "severity": "high",
+      "title": "No jitter / anti-synchronisation of reconnect attempts",
+      "finding": "No jitter term exists for reconnect delay on dev. Connections that drop together (server restart, network outage, roaming event) therefore retry together: synchronised waves (thundering herd) that re-overload the endpoint at fixed intervals and can keep it down, even if each individual backoff looks reasonable.",
+      "fix_contract": "Full jitter on every scheduled delay: actual = uniform(0, delay_n), drawn per connection from an independent source so co-dropped connections decorrelate; equal/decorrelated variants are acceptable if documented. Delay computation uses a monotonic clock, and the random source is injectable so tests are deterministic."
+    },
+    {
+      "id": "G3",
+      "severity": "medium",
+      "title": "No cross-connection reconnect coordination or observability",
+      "finding": "Nothing limits how many connections may be in reconnect at once, deduplicates concurrent attempts to the same endpoint (singleflight), staggers a mass reconnect over a window, or cancels a pending attempt when the session is torn down or its config generation changes. No attempt/delay metrics are defined, so a reconnect storm is invisible until it is an outage.",
+      "fix_contract": "Per-endpoint singleflight, a global concurrent-reconnect budget with explicit deferral (not silent drop), a stagger window for mass reconnects, generation-scoped cancellation so a stale attempt never fires after teardown/config change, and metrics: attempts, scheduled delay, jitter applied, deferrals, fatal stops."
+    }
+  ],
+  "reference_model": "ctunnel/test_reconnect_backoff_jitter_audit.py implements the three contracts above (capped exponential schedule, full jitter with injectable RNG, stable-period reset, fatal stop, Retry-After floor, per-endpoint singleflight, global budget deferral, generation cancellation, metrics) as executable evidence; it is not wired into the ctunnel binary.",
+  "tests_run": [
+    "python3 ctunnel/test_reconnect_backoff_jitter_audit.py -v (see PR body for count/result)",
+    "python3 -m json.tool ctunnel/reconnect-backoff-jitter-audit.v1.json (valid)"
+  ],
+  "tests_not_run": [
+    "Live ctunnel binary reconnecting against a real endpoint under outage/thundering-herd conditions: not run - local audit only, no server/host authorization in this task.",
+    "CI: not run - no workflow on dev (0 check-runs on dev head); zero check-runs is absence of CI, not a pass."
+  ],
+  "merge_readiness": "Not declared merge-ready. Separate QA verdict required; green CI alone would not be readiness. Merge is by ceo-muse after QA."
+}
