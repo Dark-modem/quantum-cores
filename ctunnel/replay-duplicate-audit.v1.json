@@ -1,0 +1,52 @@
+{
+  "audited_at": "2026-12-31",
+  "base": {
+    "branch": "dev",
+    "repo": "Dark-modem/quantum-cores",
+    "sha": "b438600cfd37e598f9fe2e377df9bcc2da6c4634"
+  },
+  "evidence_checked": [
+    "dev ctunnel/ re-read at b438600c: MANIFEST.json, NOTICE.md, hardening-review.v1.json, hardening/{go.mod,hardening.go,hardening_test.go}, limited-test-checklist.v1.json, test_hardening_review.py, test_limited_test_checklist.py. No packet path, sequence, nonce, replay-window or dedup code; hardening.go is pure input validation.",
+    "Term counts on dev: replay=0, nonce=0, sequence=0, duplicate=0 in MANIFEST.json, hardening-review.v1.json, NOTICE.md and hardening.go; MANIFEST.json has no per-method replay/nonce/sequence field at all.",
+    "MANIFEST: 49 methods, transport udp 23 / raw-ip 17 / tcp 8 / icmp 1; families kernel-l3 16, udp-crypt 11, reverse-l4 9, kernel-l2 7, gaming 4, stealth 2. At least 11 udp-crypt methods advertise AES-256-GCM framing (ids 21-28, 36, 39, 40) and id 9 WireGuard / id 10 IPsec ESP inherit kernel replay protection, while plain encapsulation methods (e.g. gre, ipip, sit) have no cryptographic replay defence of their own.",
+    "Related open PRs checked and not repeated: #83 auth, #88 multi-session isolation, #95 session-token expiry, #102 connection flood / rate limit. None covers packet sequence, replay window or duplicate delivery."
+  ],
+  "gaps": [
+    {
+      "finding": "No contract classifies each of the 49 methods as inheriting replay protection (kernel WireGuard/IPsec), implementing its own AEAD nonce/sequence window (custom AES-GCM framing), or having none (plain GRE/IPIP/SIT encapsulation). For the custom-framing methods, nonce construction and sequence space are undefined, so a captured packet may decrypt and be delivered again; for plain encapsulation, replay defence silently falls to the inner stack, which differs for inner TCP (duplicate segments absorbed) versus inner UDP (duplicate datagrams delivered to the application).",
+      "id": "replay-protection-class-per-method-undefined",
+      "required_contract": "Per-method replay class in the manifest/contract; for AEAD methods a defined nonce/sequence construction with a sliding acceptance window; for no-defence methods an explicit statement that duplicate inner UDP datagrams can be delivered, so operators do not assume protection that does not exist.",
+      "severity": "high"
+    },
+    {
+      "finding": "Window size, out-of-order tolerance, sequence wraparound, and what happens on restart/rekey are all undefined. If sequence state resets on restart while keys or session identity persist, packets captured before the restart replay cleanly after it. If the window is unbounded or dedup state is kept per packet without a bound/TTL, a replay/duplicate flood grows memory without limit.",
+      "id": "duplicate-window-epoch-and-restart-semantics-undefined",
+      "required_contract": "Bounded sliding window (fixed size, oldest sequences rejected as too old), out-of-order packets inside the window accepted exactly once, sequence bound to a session epoch/key so pre-restart packets are rejected after rekey, and dedup state bounded by the window rather than by packet count.",
+      "severity": "high"
+    },
+    {
+      "finding": "Rejection behaviour is undefined: whether a replayed/duplicate packet gets a distinguishable error (an oracle telling an attacker which sequences were already seen), whether an unauthenticated packet can advance the window or mark sequences as seen (poisoning the window so legitimate packets are then dropped), and whether drops are counted by cause. Any of these turns replay defence into a denial-of-service or state-leak vector.",
+      "id": "safe-rejection-and-state-leak-undefined",
+      "required_contract": "Uniform external drop with no per-cause response, window state mutated only after authentication succeeds, internal counters by cause (duplicate, too old, wrong epoch, unauthenticated), and no payload delivered more than once.",
+      "severity": "medium"
+    }
+  ],
+  "reference_model": {
+    "rules": [
+      "A packet is accepted only for the current session epoch, only after authentication succeeds, and only if its sequence is inside the sliding window and not seen before.",
+      "Duplicates and sequences older than the window are dropped; out-of-order sequences inside the window are accepted exactly once.",
+      "Advancing the highest sequence slides the window and evicts old sequences; dedup state is bounded by the window size.",
+      "Unauthenticated packets never mutate window state.",
+      "All drops look identical externally; causes are counted internally only."
+    ],
+    "window_size": 64
+  },
+  "role": "Core Developer",
+  "schema": "ctunnel-replay-duplicate-audit/v1",
+  "scope": "Behaviour against duplicate and replayed packets: safe rejection, no duplicate data acceptance, no state leak, no crash. Audit/reference model only; no upstream or binary code changed and no capability invented.",
+  "task": "TW-CORE-133",
+  "tests_not_run": [
+    "Live ctunnel binary replay against real peers/kernel methods: not run - local audit only, no server/host authorization in this task.",
+    "CI: not run - no workflow on dev, zero check-runs is absence of CI, not a pass."
+  ]
+}
