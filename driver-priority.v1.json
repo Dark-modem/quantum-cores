@@ -1,0 +1,120 @@
+{
+ "after_core": "ctunnel",
+ "author": "Core Developer",
+ "contract": {
+  "gate": "No next-core driver starts until ctunnel is stabilised: QA verdict on the ctunnel queue and the TW-CORE-08 hardening findings closed or explicitly waived by the manager.",
+  "invariants": [
+   "artifact sha256 and ed25519 signature verified fail-closed before install",
+   "secrets referenced via secret://, never embedded or logged",
+   "endpoint labels only, no raw IP in payloads or logs",
+   "can_enable false with block_reason until lab verification and QA verdict",
+   "cleanup on stop removes process, port and kernel state",
+   "PR only to dev; merge only on QA verdict and manager order"
+  ],
+  "phases": [
+   "config schema",
+   "Go validator",
+   "driver skeleton (lifecycle/health/log/metrics)",
+   "hardening contract",
+   "lab dry-run scenarios",
+   "limited test only under a separate manager order and vault authorization"
+  ],
+  "server_test_executed": false
+ },
+ "queue": [
+  {
+   "core": "chisel",
+   "method_count": 1,
+   "rank": 1,
+   "rationale": "single method, userspace HTTP carrier; smallest driver surface to prove the ctunnel contract pattern",
+   "status": "queued"
+  },
+  {
+   "core": "wstunnel",
+   "method_count": 2,
+   "rank": 2,
+   "rationale": "two methods, WebSocket carrier; reuses chisel carrier lessons",
+   "status": "queued"
+  },
+  {
+   "core": "hysteria",
+   "method_count": 2,
+   "rank": 3,
+   "rationale": "two methods, QUIC/UDP; adds UDP data-plane observation",
+   "status": "queued"
+  },
+  {
+   "core": "rathole",
+   "method_count": 6,
+   "rank": 4,
+   "rationale": "six methods, Noise-secured reverse tunnel; moderate config surface",
+   "status": "queued"
+  },
+  {
+   "core": "backhaul",
+   "method_count": 8,
+   "rank": 5,
+   "rationale": "eight methods; builds on rathole reverse-tunnel contract",
+   "status": "queued"
+  },
+  {
+   "core": "frp",
+   "method_count": 16,
+   "rank": 6,
+   "rationale": "sixteen methods and visitor secrets; needs the mature secret-reference contract",
+   "status": "queued"
+  },
+  {
+   "core": "sing-box",
+   "method_count": 16,
+   "rank": 7,
+   "rationale": "sixteen methods, broad protocol matrix; after frp config patterns stabilise",
+   "status": "queued"
+  },
+  {
+   "core": "xray",
+   "method_count": 17,
+   "rank": 8,
+   "rationale": "seventeen methods; largest mainstream proxy surface, after sing-box",
+   "status": "queued"
+  },
+  {
+   "core": "waterwall",
+   "method_count": 18,
+   "rank": 9,
+   "rationale": "eighteen methods with chaining complexity; late",
+   "status": "queued"
+  },
+  {
+   "core": "easytier",
+   "method_count": 1,
+   "rank": 10,
+   "rationale": "one catalog method but mesh networking semantics; complexity is topological, not method count",
+   "status": "queued"
+  },
+  {
+   "core": "udp2raw",
+   "method_count": 4,
+   "rank": 11,
+   "rationale": "four methods but raw-socket/kernel-adjacent and amd64-only asset gap; privilege review first",
+   "status": "queued"
+  },
+  {
+   "core": "naive",
+   "method_count": 1,
+   "rank": 12,
+   "rationale": "one method but Chromium tag exception is not mirrored in the panel yet; blocked on that mirror",
+   "status": "queued"
+  },
+  {
+   "core": "gost",
+   "method_count": 37,
+   "rank": 13,
+   "rationale": "thirty-seven methods, the largest catalog after ctunnel; last, split by family",
+   "status": "queued"
+  }
+ ],
+ "role": "Generalist Software Developer",
+ "schema": "core-driver-priority.v1",
+ "task": "TW-CORE-09"
+}
