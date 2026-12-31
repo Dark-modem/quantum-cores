@@ -1,0 +1,41 @@
+{
+ "audit": "ctunnel behaviour on disk-full and log/status write errors on fresh dev",
+ "audited_at_tehran": "2026-12-31 ~07:15 Asia/Tehran",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "dev_sha": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+ "disk_full_policy_in_current_scope": false,
+ "fix_applied": "Audit JSON + test_disk_full_log_status_audit.py reference model only; no upstream/binary code changed and no logging capability invented.",
+ "evidence_checked": [
+  "dev ctunnel/ tree: MANIFEST.json, NOTICE.md, hardening-review.v1.json, hardening/{go.mod,hardening.go,hardening_test.go}, limited-test-checklist.v1.json, test_hardening_review.py, test_limited_test_checklist.py; no workflows on dev",
+  "term scan of every dev ctunnel file: enospc/disk/rotate/rotation/truncate/fsync/quota/erofs/flush/backpressure/atomic all 0; log/status hits are catalog/health wording only, no write path",
+  "open PRs to dev checked: #96 log redaction depth, #76 execution contract/log scrubbing, #43 health/log/metrics examples, #22 Go health/log/metrics/lifecycle validators; none defines ENOSPC, rotation, bounded sink, atomic status write or stale-status semantics"
+ ],
+ "gaps": [
+  {
+   "evidence": "No bounded log sink anywhere checked: no size cap, rotation, retention or rate limit, and no defined coupling between log failure and the tunnel. On ENOSPC/EIO/EROFS it is undefined whether ctunnel crashes, blocks the data plane on a synchronous log write, spins retrying, or drops records; an error storm can fill the disk and then take down unrelated services on the host, and a full disk also blocks config/state writes the panel needs to recover.",
+   "fix": "Contract: log sink is bounded (cap + rotation/retention owned by a named owner); log writes never block or crash the data plane; on write error records are shed lowest-severity-first with a drop counter and a degraded-health signal instead of silent loss (reference model). Owner: contract/driver owner; caps from lab measurement, not guessed.",
+   "id": "G1",
+   "severity": "high",
+   "title": "No bounded log sink and no ENOSPC coupling rule: log failure can fill the disk or kill/block the tunnel"
+  },
+  {
+   "evidence": "Status/health persistence semantics are undefined: no atomic write (tmp+rename), no fsync rule, no sequence number or freshness timestamp, and no rule for surfacing a status-write error. A torn or stale status file after disk-full or a crash can leave the panel reading a stale 'up' for a dead tunnel, or a half-written file it cannot parse, with no way to tell fresh from stale.",
+   "fix": "Reference model: status is written atomically (tmp+rename) with a monotonic sequence and timestamp; readers treat status older than a named freshness bound as stale/unknown, never as up; a failed status write is a named degraded state, not silent. Owner: driver/panel owner + QA.",
+   "id": "G2",
+   "severity": "high",
+   "title": "Status/health write is not atomic or freshness-checked: stale 'up' after disk-full/crash is indistinguishable from live"
+  },
+  {
+   "evidence": "No disk-pressure observability or recovery rule: no free-space watermark, no distinction between ENOSPC, EIO, EROFS and quota (different owners and remedies), no log rate limiting for error storms, and no resume hysteresis, so logging can flap at the boundary and operators learn of a full disk only from unrelated failures.",
+   "fix": "Reference model: write errors are classified by errno name (ENOSPC/EIO/EROFS/EDQUOT) in the audit/health record; disk pressure is ok/warn/full against explicit watermarks; normal logging resumes only below the low watermark; repeated identical errors are rate-limited with a suppression count. Owner: panel/driver owner; observability with DevOps.",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No disk-pressure observability, errno distinction, error-storm rate limit or resume hysteresis"
+  }
+ ],
+ "not_run": [
+  "No live ctunnel binary run and no real full-disk/ENOSPC injection: local audit only, per task; the reference model is exercised by the Python tests instead.",
+  "CI not run: dev has no workflow files, so zero check-runs are expected; QA verdict is separate and merge is by ceo-muse after QA."
+ ]
+}
