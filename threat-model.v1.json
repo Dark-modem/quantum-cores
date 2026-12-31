@@ -1,0 +1,270 @@
+{
+  "threat_model_version": 1,
+  "author": "Quantum Tunnel Cores",
+  "server_test_run": false,
+  "core_count": 14,
+  "total_methods": 178,
+  "cores": [
+    {
+      "core": "ctunnel",
+      "method_count": 49,
+      "threats": [
+        "kernel privilege escalation",
+        "raw IP protocol abuse",
+        "L2 broadcast loop"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "frp",
+      "method_count": 16,
+      "threats": [
+        "auth token leakage",
+        "xtcp NAT punch abuse",
+        "visitor secret exposure"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "backhaul",
+      "method_count": 8,
+      "threats": [
+        "wss TLS downgrade",
+        "IPv6-only misroute"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "rathole",
+      "method_count": 6,
+      "threats": [
+        "noise key leakage",
+        "token exposure"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "chisel",
+      "method_count": 1,
+      "threats": [
+        "carrier credential leakage",
+        "remote port collision"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "wstunnel",
+      "method_count": 2,
+      "threats": [
+        "TLS/SNI mismatch",
+        "UDP amplification",
+        "remote port collision"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "gost",
+      "method_count": 37,
+      "threats": [
+        "proxy open relay",
+        "redirect iptables residue",
+        "tun/tap privilege"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "xray",
+      "method_count": 17,
+      "threats": [
+        "UUID leakage",
+        "REALITY key exposure",
+        "deprecated transport downgrade"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "sing-box",
+      "method_count": 16,
+      "threats": [
+        "credential leakage",
+        "tailscale/openvpn scope creep",
+        "GPL-3.0 obligation"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "hysteria",
+      "method_count": 2,
+      "threats": [
+        "TLS skip-verify",
+        "salamander key leakage"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "naive",
+      "method_count": 1,
+      "threats": [
+        "server-half dependency confusion",
+        "TLS skip-verify"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "waterwall",
+      "method_count": 18,
+      "threats": [
+        "bgp4 peer routing",
+        "fake-tcp raw socket abuse",
+        "node-chain misconfiguration"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "easytier",
+      "method_count": 1,
+      "threats": [
+        "public shared node join",
+        "subnet export leak",
+        "mesh relay trust"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    },
+    {
+      "core": "udp2raw",
+      "method_count": 4,
+      "threats": [
+        "raw socket privilege",
+        "iptables RST-drop residue",
+        "arm64 unsupported deployment"
+      ],
+      "checklist": [
+        "artifact SHA-256 and ed25519 signature verified fail-closed",
+        "secrets referenced via secret://, never embedded or logged",
+        "no raw IP in browser payloads or logs; labels only",
+        "canonical statuses only; up requires data-plane observation",
+        "privilege requirement typed as permission_denied, mapped to config_invalid",
+        "cleanup on stop: kernel, iptables and port state removed",
+        "benchmark recommend-only; apply requires approval_id",
+        "can_enable false with block_reason until roadmap turn and lab verification"
+      ]
+    }
+  ]
+}
