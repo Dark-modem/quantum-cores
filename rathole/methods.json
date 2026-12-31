@@ -1,0 +1,74 @@
+{
+  "core": "rathole",
+  "catalog_version": 1,
+  "source": "rathole/MANIFEST.json",
+  "method_count": 6,
+  "methods": [
+    {
+      "id": 1,
+      "name": "tcp-service",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 2,
+      "name": "udp-service",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 3,
+      "name": "noise",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 4,
+      "name": "tcp-carrier",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 5,
+      "name": "tls-carrier",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 6,
+      "name": "websocket-carrier",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}
