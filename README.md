@@ -44,7 +44,7 @@ never trust a download without both checks.
 | chisel   | 1.10.1     | linux-amd64, linux-arm64 | MIT          |
 | wstunnel | 10.1.9     | linux-amd64, linux-arm64 | BSD-3-Clause |
 | udp2raw  | 20230206.0 | linux-amd64 (arm64 gap — see `udp2raw/NOTICE.md`) | MIT |
-| ctunnel  | 1.1.1      | linux-amd64, linux-arm64 | AGPL-3.0     |
+| ctunnel  | 2.0.0      | linux-amd64, linux-arm64 | AGPL-3.0     |
 
 `versions` history grows with every new packed version; `MANIFEST.json`
 files are the human-readable index of it (see `MANIFESTS-ARE-INDEX.md`).
