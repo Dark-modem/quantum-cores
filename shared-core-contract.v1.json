@@ -1,0 +1,293 @@
+{
+  "contract_version": 1,
+  "title": "Shared core contract for all 14 cores",
+  "based_on": "ctunnel contracts (quantum-cores PRs #2-#8)",
+  "cores": [
+    "ctunnel",
+    "frp",
+    "backhaul",
+    "rathole",
+    "chisel",
+    "wstunnel",
+    "gost",
+    "xray",
+    "sing-box",
+    "hysteria",
+    "naive",
+    "waterwall",
+    "easytier",
+    "udp2raw"
+  ],
+  "capability_flags": {
+    "ctunnel": {
+      "method_count": 49,
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "needs_privilege": true,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "frp": {
+      "method_count": 16,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "backhaul": {
+      "method_count": 8,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "rathole": {
+      "method_count": 6,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "chisel": {
+      "method_count": 1,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "wstunnel": {
+      "method_count": 2,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "gost": {
+      "method_count": 37,
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "xray": {
+      "method_count": 17,
+      "layers": [
+        "L3",
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "sing-box": {
+      "method_count": 16,
+      "layers": [
+        "L3",
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "hysteria": {
+      "method_count": 2,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "naive": {
+      "method_count": 1,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "waterwall": {
+      "method_count": 18,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "easytier": {
+      "method_count": 1,
+      "layers": [
+        "L3"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64",
+        "linux-arm64"
+      ]
+    },
+    "udp2raw": {
+      "method_count": 4,
+      "layers": [
+        "L4"
+      ],
+      "needs_privilege": false,
+      "needs_port": true,
+      "arch": [
+        "linux-amd64"
+      ]
+    }
+  },
+  "health_error": {
+    "reference": "ctunnel/health-contract.v1.json",
+    "tunnel_status": [
+      "unknown",
+      "provisioning",
+      "up",
+      "degraded",
+      "failover",
+      "down",
+      "recovering",
+      "disabled"
+    ],
+    "core_status": [
+      "available",
+      "installing",
+      "installed",
+      "running",
+      "error",
+      "unavailable"
+    ],
+    "failure_cause": [
+      "link_down",
+      "peer_unreachable",
+      "process_died",
+      "panel_unreachable",
+      "agent_unreachable",
+      "auth_failed",
+      "config_invalid",
+      "method_unsupported",
+      "packet_loss_breach",
+      "jitter_breach",
+      "rtt_breach",
+      "resource_exhausted",
+      "timeout",
+      "unknown"
+    ],
+    "extension_cause": {
+      "permission_denied": "maps_to_canonical config_invalid"
+    },
+    "up_requires": "data_plane_ok on both ends, never process/interface alone",
+    "precedence": "observed > lifecycle > desired"
+  },
+  "structured_log": {
+    "reference": "ctunnel/log-contract.v1.json",
+    "format": "JSONL UTF-8",
+    "levels": [
+      "debug",
+      "info",
+      "warn",
+      "error"
+    ],
+    "required_fields": [
+      "ts",
+      "level",
+      "core",
+      "event",
+      "instance_id"
+    ],
+    "redaction": "never log secret values, secret_ref targets, or raw IPs (labels only)"
+  },
+  "metrics": {
+    "reference": "ctunnel/metrics-contract.v1.json",
+    "display_only_in": [
+      "up",
+      "degraded",
+      "failover"
+    ],
+    "null_not_zero": true,
+    "null_reasons": [
+      "not_measured",
+      "method_unsupported",
+      "probe_failed",
+      "stale"
+    ]
+  },
+  "lifecycle": {
+    "reference": "ctunnel/lifecycle-contract.v1.json",
+    "states": [
+      "available",
+      "installing",
+      "installed",
+      "running",
+      "error",
+      "unavailable",
+      "uninstalled"
+    ],
+    "operations": [
+      "Validate",
+      "EnsureBinary",
+      "Start",
+      "Stop",
+      "Reload",
+      "Uninstall"
+    ],
+    "idempotent": true,
+    "ensure_binary": "SHA-256 + ed25519 verify, fail-closed"
+  }
+}
