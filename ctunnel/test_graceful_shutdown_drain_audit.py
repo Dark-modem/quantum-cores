@@ -55,7 +55,7 @@ class GracefulShutdown:
 class AuditTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with open(os.path.join(HERE, "graceful-shutdown-audit.v1.json"), encoding="utf-8") as f:
+        with open(os.path.join(HERE, "graceful-shutdown-drain-audit.v1.json"), encoding="utf-8") as f:
             cls.doc = json.load(f)
     def test_three_gaps_with_owners(self):
         self.assertEqual(len(self.doc["gaps"]), 3)
