@@ -1,0 +1,184 @@
+{
+  "core": "frp",
+  "catalog_version": 1,
+  "source": "frp/MANIFEST.json",
+  "method_count": 16,
+  "methods": [
+    {
+      "id": 1,
+      "name": "proxy-tcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 2,
+      "name": "proxy-udp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 3,
+      "name": "proxy-http",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 4,
+      "name": "proxy-https",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 5,
+      "name": "proxy-tcpmux",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 6,
+      "name": "proxy-stcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 7,
+      "name": "proxy-xtcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp+p2p",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 8,
+      "name": "proxy-sudp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 9,
+      "name": "visitor-stcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 10,
+      "name": "visitor-xtcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp+p2p",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 11,
+      "name": "visitor-sudp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 12,
+      "name": "transport-tcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 13,
+      "name": "transport-kcp",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 14,
+      "name": "transport-quic",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "udp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 15,
+      "name": "transport-websocket",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    },
+    {
+      "id": 16,
+      "name": "transport-wss",
+      "family": "tunnel",
+      "layer": "L4",
+      "transport": "tcp+tls",
+      "ipver": "both",
+      "needs_port": true,
+      "userspace": true,
+      "overhead": null
+    }
+  ]
+}

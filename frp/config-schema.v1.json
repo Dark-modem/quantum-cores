@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dark-modem.example/schemas/frp-config.v1.json",
+  "title": "frp tunnel config",
+  "description": "Versioned frp config contract (schema_version 1). Method ids/names mirror frp/MANIFEST.json. Secrets are referenced, never embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "method_id",
+    "method",
+    "endpoint_label",
+    "port"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "core": {
+      "const": "frp"
+    },
+    "method_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "proxy-tcp",
+        "proxy-udp",
+        "proxy-http",
+        "proxy-https",
+        "proxy-tcpmux",
+        "proxy-stcp",
+        "proxy-xtcp",
+        "proxy-sudp",
+        "visitor-stcp",
+        "visitor-xtcp",
+        "visitor-sudp",
+        "transport-tcp",
+        "transport-kcp",
+        "transport-quic",
+        "transport-websocket",
+        "transport-wss"
+      ]
+    },
+    "endpoint_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
