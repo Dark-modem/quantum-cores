@@ -1,0 +1,74 @@
+{
+ "audit": "ctunnel idle timeout and idle-connection closing on fresh dev",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "task": "TW-CORE-113",
+ "audited_at_tehran": "2026-12-31 ~06:50 Asia/Tehran",
+ "weekly_limit_percent": 15,
+ "weekly_limit_reset_at": "2027-01-02T07:55:00+03:30",
+ "heads": {
+  "quantum_cores_dev": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+  "driver_pr_27_head": "97403d835ed3",
+  "hardening_pr_70_head": "807be6717ffe",
+  "execution_contract_pr_76_head": "ea08dfc62236",
+  "keepalive_audit_pr_101_head": "3e21f8d3d66e"
+ },
+ "scope_checked": [
+  {
+   "surface": "ctunnel/ on fresh dev",
+   "finding": "only MANIFEST.json + NOTICE.md; 49 methods (udp 23, raw-ip 17, tcp 8, icmp 1). Manifest term counts: idle/timeout/keepalive/deadline/expire/close/reap/lifetime all 0 ('session' 2, in method titles only). No idle field in method keys."
+  },
+  {
+   "surface": "driver PR #27, hardening PR #70, execution-contract PR #76 (open, QA-gated, not edited)",
+   "finding": "idle/timeout/keepalive/deadline/expire/reap/lifetime all 0 in driver.go, hardening.go, execution-contract.v1.json (close 1 each, lifecycle stop only). No idle-close policy in the Quantum-side contract."
+  },
+  {
+   "surface": "keepalive/dead-peer audit PR #101",
+   "finding": "covers keepalive/dead-peer detection (timeout 3, keepalive 7) but idle 0: dead-peer detection is not an idle policy — a live but idle connection is never reaped by it."
+  }
+ ],
+ "idle_timeout_in_current_scope": false,
+ "statement": "An idle timeout / idle-connection closing policy is NOT defined in the current ctunnel scope: no manifest field, driver option or contract clause sets one, and this audit does not invent runtime behaviour in the upstream binary. The gaps below are the contract that must be decided before any idle reaping is enabled.",
+ "gaps": [
+  {
+   "id": "G1",
+   "severity": "high",
+   "title": "No idle timeout at all: idle connections/sessions hold resources indefinitely",
+   "evidence": "idle/timeout 0 across manifest, driver, hardening and contract. Reverse-L4 pooled/MUX TCP, KCP/UDP sessions (23 udp methods) and userspace sessions can sit idle forever holding fds, ports, NAT/conntrack state and memory; an attacker or a dead client that still answers keepalive can pin them, and there is no max-lifetime cap either.",
+   "fix": "Decide an explicit per-family idle timeout + absolute max lifetime in the contract (reference model: reap when now-last_activity >= idle_timeout, and at max lifetime regardless of activity). Owner: manager + driver/contract owner; values from lab, not guessed."
+  },
+  {
+   "id": "G2",
+   "severity": "high",
+   "title": "Idle, keepalive and dead-peer are conflated; activity and close semantics undefined",
+   "evidence": "PR #101 addresses dead-peer, but nothing defines what counts as activity (rx, tx, control/keepalive frames, errors), whether keepalive traffic resets the idle clock (if it does, idle reaping never fires), half-open handling, or close semantics: graceful FIN/close-notify vs abrupt drop, queued-data disposition, peer notification and reconnect interaction (TW-CORE-109).",
+   "fix": "Reference model: only real data activity resets the idle clock, control/keepalive does not; closing is a named reason (idle vs dead-peer vs lifetime vs shutdown) with graceful-then-force deadline. Owner: contract owner + QA."
+  },
+  {
+   "id": "G3",
+   "severity": "medium",
+   "title": "No per-method values, exemptions or reaping observability",
+   "evidence": "No per-family/per-method idle values (gaming zero-batch vs reverse-L4 long-lived vs kernel raw-IP have different needs), no exemption/allowlist for legitimately long-idle tunnels, no warning-before-close, and no metric/log for reaped connections, so enabling a timeout blindly would break long-idle users silently.",
+   "fix": "Reference model: policy is explicit per connection with an exemption flag, reap decisions are listable/auditable with reason and idle duration. Owner: panel/driver owner; observability with DevOps."
+  }
+ ],
+ "fix_applied": "Audit JSON + test_idle_timeout_audit.py reference model only; no upstream/binary code changed and no idle-reaping capability invented.",
+ "not_executed": [
+  {
+   "what": "Live idle-connection reaping, NAT/conntrack expiry and long-idle breakage test with the ctunnel binary",
+   "why": "binary not in this repo and no server/lab execution authorized",
+   "owner": "Network & Lab Engineer, under a separate manager order"
+  },
+  {
+   "what": "Choosing production idle-timeout/max-lifetime values per family",
+   "why": "needs lab/user-traffic evidence; values must not be guessed here",
+   "owner": "manager + QA"
+  },
+  {
+   "what": "CI on this PR",
+   "why": "no workflow on dev; zero check-runs is absence of CI, not a pass; separate QA verdict still required",
+   "owner": "DevOps CI; merge owner CEO Muse"
+  }
+ ],
+ "merge_note": "PR only to dev, never main. Not merge-ready without a separate QA verdict; merge by ceo-muse."
+}
