@@ -1,0 +1,73 @@
+{
+ "audit": "ctunnel data compression and framing overhead on fresh dev",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "task": "TW-CORE-111",
+ "audited_at_tehran": "2026-12-31 ~06:45 Asia/Tehran",
+ "weekly_limit_percent": 15,
+ "weekly_limit_reset_at": "2027-01-02T07:55:00+03:30",
+ "heads": {
+  "quantum_cores_dev": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+  "driver_pr_27_head": "97403d835ed3",
+  "hardening_pr_70_head": "807be6717ffe",
+  "execution_contract_pr_76_head": "ea08dfc62236"
+ },
+ "scope_checked": [
+  {
+   "surface": "ctunnel/ on fresh dev",
+   "finding": "only MANIFEST.json + NOTICE.md; 49 methods (kernel-l3 16, udp-crypt 11, reverse-l4 9, kernel-l2 7, gaming 4, stealth 2; udp 23, raw-ip 17, tcp 8, icmp 1; userspace 28). Method keys are exactly family/id/ipver/layer/mikrotik/name/needs_port/overhead/title/transport/userspace: no compression, frame-size, batching or padding field."
+  },
+  {
+   "surface": "MANIFEST.json term counts",
+   "finding": "compress/gzip/zstd/lz4/snappy/frame/padding/payload/mtu/fragment all 0; 'framing' 9 (all in udp-crypt method titles, e.g. DTLS/QUIC/SRTP/DNS/NTP/OpenVPN/TURN/GTP-U/ESP-in-UDP) and 'batch' 1 (game-udp 'zero-batch'). Overhead range 0-82 bytes (max faketcp 82)."
+  },
+  {
+   "surface": "driver PR #27, hardening PR #70, execution-contract PR #76 (open, QA-gated, not edited)",
+   "finding": "compress/frame/framing/batch/padding/payload/max_frame all 0 in driver.go, hardening.go and execution-contract.v1.json; only mtu/overhead mentions. No compression negotiation, frame cap or coalescing policy exists in the Quantum-side contract."
+  }
+ ],
+ "compression_in_current_scope": false,
+ "compression_statement": "Data compression is NOT in the current ctunnel scope: no method, manifest field, driver option or contract clause offers it, and this audit does not invent it. Most udp-crypt/stealth payloads are already AEAD-encrypted (AES-256-GCM / ChaCha20-Poly1305 in titles), so post-encryption compression would gain ~nothing; any future compression must be an explicit manager/QA decision with negotiation, compress-before-encrypt ordering, an incompressible-data fallback and a decompression size cap.",
+ "gaps": [
+  {
+   "id": "G1",
+   "severity": "high",
+   "title": "Compression absent and undefined, with no safe fallback if added ad hoc",
+   "evidence": "0 compression terms/fields across manifest (49 methods), driver #27, hardening #70, contract #76. No algorithm, level, negotiation/fallback, dictionary, CPU bound, decompression-bomb cap, or rule for already-encrypted/incompressible payloads; compressing after AEAD cannot shrink ciphertext, and compressing secret-bearing plaintext before encryption can leak length (CRIME-style) if attacker-controlled and secret data share a context.",
+   "fix": "Record compression as out of scope (this audit). Reference model in tests: compression stays disabled unless explicitly enabled, is skipped for encrypted/incompressible/small payloads, is used only when it actually shrinks the frame by a margin, and decompressed size is capped. Owner: manager decision + Network & Lab Engineer implementation under a separate order; QA verdict separate."
+  },
+  {
+   "id": "G2",
+   "severity": "high",
+   "title": "Framing overhead is understated as 0 for 10 methods and undefined for the rest",
+   "evidence": "overhead=0 for all 9 reverse-l4 methods (tcp/tcpmux/pck/ws/wsmux/wss/wssmux/udp/udpmux) plus game-kcp, although WebSocket/TLS/MUX/KCP framing, stream headers and AEAD tags necessarily add bytes; the other 39 methods declare 20-82. Nothing defines whether 'overhead' includes outer IP/UDP/TCP headers, framing header, AEAD tag/nonce, padding, or is per-packet vs per-stream, so effective-payload/MTU maths from this field overestimates payload for the 0-overhead methods and can silently fragment or black-hole.",
+   "fix": "Treat overhead=0 as unknown, never as zero, in payload-budget maths (reference model raises/flags instead of computing a false budget); manifest owner to publish measured per-method framing overhead with an explicit definition. Owner: ctunnel manifest/catalog owner; QA to verify measured values in lab."
+  },
+  {
+   "id": "G3",
+   "severity": "medium",
+   "title": "No max frame size, batching/coalescing or small-packet overhead policy",
+   "evidence": "No max_frame/frame-size field anywhere; 'batch' occurs once (game-udp zero-batch) with no coalescing delay/count bound for other methods and no padding policy. Small payloads pay full framing: e.g. 64-byte payload on faketcp (overhead 82) is >56% overhead, and without a frame cap a single large write can exceed path MTU and fragment (see TW-CORE-105) while unbounded coalescing would add latency.",
+   "fix": "Reference model: split writes at an explicit max frame payload, bound coalescing by count and delay, and surface overhead ratio so tiny-packet methods are chosen knowingly. Owner: driver/contract owner under manager order; lab measurement separate."
+  }
+ ],
+ "fix_applied": "Audit JSON + test_compression_framing_audit.py reference model only; no upstream/binary code changed and no compression capability invented, because compression is out of current scope and the runtime lives in the upstream binary (zero upstream source in Quantum repos).",
+ "not_executed": [
+  {
+   "what": "Live compression/framing throughput, CPU and wire-overhead measurement with the ctunnel binary",
+   "why": "binary not in this repo and no server/lab execution authorized for this task",
+   "owner": "Network & Lab Engineer, under a separate manager order"
+  },
+  {
+   "what": "Measured per-method framing overhead to replace the 10 overhead=0 entries",
+   "why": "needs lab capture per method; values must not be guessed here",
+   "owner": "ctunnel manifest/catalog owner + QA"
+  },
+  {
+   "what": "CI on this PR",
+   "why": "no workflow on dev, so zero check-runs is absence of CI, not a pass; green CI alone would not mean ready to merge and a separate QA verdict is still required",
+   "owner": "DevOps CI; merge owner CEO Muse"
+  }
+ ],
+ "merge_note": "PR only to dev, never main. Not merge-ready without a separate QA verdict; merge by ceo-muse."
+}
