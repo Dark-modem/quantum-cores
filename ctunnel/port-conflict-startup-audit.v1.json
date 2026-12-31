@@ -1,0 +1,40 @@
+{
+ "audit": "ctunnel behaviour on port/address already in use at startup on fresh dev",
+ "audited_at_tehran": "2026-12-31 ~07:20 Asia/Tehran",
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "dev_sha": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+ "port_conflict_policy_in_current_scope": false,
+ "fix_applied": "Audit JSON + test_port_conflict_startup_audit.py reference model only; no upstream/binary code changed and no bind capability invented.",
+ "evidence_checked": [
+  "dev ctunnel/ tree re-read at b438600c; term scan of every dev ctunnel file: eaddrinuse/address already in use/listen/reuseaddr/reuseport/so_reuse/conflict/collision/occupied/preflight/time_wait/eaddrnotavail/wildcard/fallback all 0; port hits are the hardening range rule only (1024-65535 for needs_port methods, 0 for the 18 no-port methods, 49 methods ids 1-49)",
+  "no workflows on dev; open PRs to dev (100 listed) contain no ctunnel port/bind/address/listen/startup PR"
+ ],
+ "gaps": [
+  {
+   "evidence": "The only port rule on dev is shape validation (range + needs_port). Nothing checks occupancy or reserves (proto, addr, port) before startup, so two tunnels, a stale own instance, or a foreign service can hold the configured port and the conflict surfaces only at bind time, potentially after interfaces/routes/firewall rules were already created; whether startup is all-or-nothing with rollback of the partial state is undefined.",
+   "fix": "Contract: preflight reserves every (proto, addr, port) the method needs (wildcard overlaps specific addresses) before any side effect; startup is all-or-nothing and a failed bind rolls back exactly what this start created (reference model). Owner: panel/driver owner.",
+   "id": "G1",
+   "severity": "high",
+   "title": "No occupancy preflight or reservation: conflict found at bind, after partial startup, rollback undefined"
+  },
+  {
+   "evidence": "EADDRINUSE/EADDRNOTAVAIL handling is undefined. Silently retrying on a different port would diverge from the panel, firewall and peer configuration, which all pin the configured port; SO_REUSEADDR/SO_REUSEPORT semantics per protocol (TCP TIME_WAIT vs UDP, dual-stack v4/v6 wildcard overlap) are nowhere stated, so a restart can either fail spuriously or, with reuse flags, share/steal a port another instance is serving on.",
+   "fix": "Reference model: bind failure is fail-fast with a named error (errno class + proto/addr/port/method); never silently pick a different port; reuse flags are explicit per protocol and REUSEPORT sharing is never implicit. Owner: contract/driver owner + QA.",
+   "id": "G2",
+   "severity": "high",
+   "title": "Bind-error semantics undefined: silent port fallback and implicit reuse would break panel/firewall/peer pinning"
+  },
+  {
+   "evidence": "No conflict observability: nothing distinguishes an own stale instance, a foreign service, a TIME_WAIT remnant or a not-yet-assigned address (EADDRNOTAVAIL), and no bounded retry is defined for the transient restart-overlap case, so operators cannot tell 'wait and retry' from 'fix the config' and automation either crash-loops or gives up on a recoverable start.",
+   "fix": "Reference model: conflicts are classified own-stale/foreign/time-wait/address-not-available with the owning identity when known; only transient classes get a bounded, capped retry, foreign conflicts fail immediately with the owner named. Owner: panel/driver owner; observability with DevOps.",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No conflict classification, owner identification or bounded transient retry"
+  }
+ ],
+ "not_run": [
+  "No live ctunnel binary run and no real port-conflict injection on a host: local audit only, per task; the reference model is exercised by the Python tests instead.",
+  "CI not run: dev has no workflow files, so zero check-runs are expected; QA verdict is separate and merge is by ceo-muse after QA."
+ ]
+}
