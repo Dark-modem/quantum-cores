@@ -1,0 +1,73 @@
+{
+ "author": "Core Developer",
+ "core": "ctunnel",
+ "dev_head": "b438600cfd37e598f9fe2e377df9bcc2da6c4634",
+ "evidence_checked": [
+  "dev ctunnel/ tree re-read at b438600c: MANIFEST.json, NOTICE.md, hardening-review.v1.json, hardening/{go.mod,hardening.go,hardening_test.go}, limited-test-checklist.v1.json, test_hardening_review.py, test_limited_test_checklist.py; no workflows on dev",
+  "term scan of every dev ctunnel file: backoff/reconnect/debounce/hysteresis/cooldown/damping/hold-down/rate-limit/circuit-breaker/max-attempts/consecutive/watchdog/supervisor/systemd/keepalive/exponential = 0 hits everywhere",
+  "flap/flapping = 1 hit, only limited-test-checklist S8 pass text 'no flapping in 120s window; return time recorded' with status not_executed; no flap definition, threshold, counting window or reaction is defined anywhere on dev",
+  "restart = 2 hits, only the limited-test-checklist restart-recovery test title/pass text (not_executed); jitter = 1 hit as an idle-metrics title, not restart jitter",
+  "ctunnel/hardening/hardening.go is pure input validation and owns no process/link state, so nothing on dev decides when a restart may happen, how often, or when to stop trying",
+  "related earlier audits are still open PRs to dev and not on dev: #107 TW-CORE-109 roaming/reconnect, #90 TW-CORE-80 restart-recovery, #84 TW-CORE-68 disconnect; this audit does not claim them merged"
+ ],
+ "gaps": [
+  {
+   "evidence": "backoff/exponential/jitter-as-delay/cooldown = 0 on dev; nothing bounds restart frequency, so each link-down can trigger an immediate restart, churn kernel interfaces/routes (21 of 49 methods are kernel-side), hammer the peer and fill logs",
+   "fix": "exponential backoff with cap and jitter between restart attempts; the delay grows on every consecutive failure and is never zero after the first failure",
+   "id": "G1",
+   "severity": "high",
+   "title": "No restart backoff: a flapping link can restart-loop at full speed"
+  },
+  {
+   "evidence": "flapping is only an undefined pass phrase in checklist S8 (not_executed, 120s window); no threshold, counting window, stable-up requirement or cooldown state exists, so a link that comes up for a second and drops again looks like a fresh first failure forever",
+   "fix": "count link-down events in a sliding window; at the threshold open the circuit for a cooldown with no restarts, then allow exactly one half-open trial; the consecutive-failure count resets only after a continuous stable-up period, never on a brief up",
+   "id": "G2",
+   "severity": "high",
+   "title": "No flap detection or circuit breaker: brief up periods reset the failure count"
+  },
+  {
+   "evidence": "max-attempts/consecutive/watchdog/supervisor = 0 on dev; duplicate link-down events during a restart, parallel restarts, an unbounded restart budget and the terminal failed state needing operator/manager action are all undefined",
+   "fix": "single-flight restart (duplicate down events coalesce while a restart is in progress), a restart budget per window, and an explicit gave-up state that stops restarting and surfaces for operator/manager decision instead of looping silently",
+   "id": "G3",
+   "severity": "medium",
+   "title": "No restart budget, single-flight guard or give-up state"
+  }
+ ],
+ "merge": "PR to dev only, never main; merge by ceo-muse after separate QA verdict; manager does not merge",
+ "reference_model": {
+  "file": "ctunnel/test_link_flapping_restart_loop_audit.py",
+  "rules": [
+   "backoff delay = min(cap, base * 2^(consecutive_failures-1)) with jitter inside a bounded band; never zero after a failure",
+   "consecutive failures reset only after stable_up_seconds of continuous up (aligned with the checklist 120s failback-stability window)",
+   "flap threshold of link-down events inside the sliding window opens the circuit: no restart during cooldown, exactly one half-open trial afterwards",
+   "a failed half-open trial re-opens the circuit with a longer cooldown; a stable trial closes it",
+   "single-flight: down events arriving while a restart is in progress coalesce and start no parallel restart",
+   "restart budget per window: exhausting it enters gave_up, stops restarting and requires operator/manager action",
+   "a backwards clock step never shortens a backoff/cooldown already in force"
+  ]
+ },
+ "role": "Core Developer",
+ "schema": "ctunnel-link-flapping-restart-loop-audit.v1",
+ "scope": "local audit only on fresh dev; no upstream/binary code changed, no capability invented",
+ "task": "TW-CORE-125",
+ "tests_not_run": [
+  {
+   "reason": "local audit only per task; no live binary, host link manipulation or server test was authorised, so the reference model is exercised by the Python tests instead",
+   "test": "live ctunnel binary under real link flapping on a host"
+  },
+  {
+   "reason": "dev has no workflow files, so zero check-runs are expected; CI absent is not CI green, and green CI alone would not be merge-ready without a separate QA verdict",
+   "test": "CI"
+  }
+ ],
+ "tests_run": [
+  {
+   "command": "python3 ctunnel/test_link_flapping_restart_loop_audit.py",
+   "result": "8/8 PASS"
+  },
+  {
+   "command": "python3 -m json.tool ctunnel/link-flapping-restart-loop-audit.v1.json",
+   "result": "valid"
+  }
+ ]
+}
