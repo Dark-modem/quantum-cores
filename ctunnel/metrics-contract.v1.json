@@ -1,0 +1,23 @@
+{
+  "contract_version": 1,
+  "core": "ctunnel",
+  "canonical_reference": "quantum-panel docs/network-lab-status-data-contract.md (PR #40)",
+  "display_only_in": ["up", "degraded", "failover"],
+  "null_not_zero": "An unmeasured metric is null with null_reason, never 0 or a sentinel such as -1.",
+  "counters": {
+    "wire_bytes_rx": {"unit": "bytes", "kind": "counter", "min": 0},
+    "wire_bytes_tx": {"unit": "bytes", "kind": "counter", "min": 0},
+    "payload_bytes_rx": {"unit": "bytes", "kind": "counter", "min": 0},
+    "payload_bytes_tx": {"unit": "bytes", "kind": "counter", "min": 0},
+    "packets_rx": {"unit": "packets", "kind": "counter", "min": 0},
+    "packets_tx": {"unit": "packets", "kind": "counter", "min": 0},
+    "reconnects": {"unit": "count", "kind": "counter", "min": 0},
+    "uptime_s": {"unit": "seconds", "kind": "gauge", "min": 0},
+    "rtt_ms": {"unit": "milliseconds", "kind": "gauge", "min": 0},
+    "jitter_ms": {"unit": "milliseconds", "kind": "gauge", "min": 0},
+    "loss_pct": {"unit": "percent", "kind": "gauge", "min": 0, "max": 100},
+    "throughput_bps": {"unit": "bits_per_second", "kind": "gauge", "min": 0}
+  },
+  "null_reasons": ["not_measured", "method_unsupported", "probe_failed", "stale"],
+  "required_fields": ["contract_version", "core", "tunnel_status", "observed_at", "source", "metrics"]
+}
