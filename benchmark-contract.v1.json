@@ -1,0 +1,37 @@
+{
+  "contract_version": 1,
+  "title": "Benchmark method-selection contract (core side)",
+  "mode": "recommend_only",
+  "auto_apply": false,
+  "apply_requires": "employer approval relayed by Senior Manager with approval_id",
+  "input": {
+    "required": ["topology_label", "candidates"],
+    "candidate": {
+      "required": ["core", "method_id", "method"],
+      "constraints_from": "core MANIFEST + capability flags (shared-core-contract.v1.json)",
+      "ineligible_reasons": ["method_unsupported", "arch_unsupported", "privilege_unavailable", "port_unavailable", "can_enable_false"]
+    }
+  },
+  "criteria": ["throughput_bps", "rtt_ms", "jitter_ms", "loss_pct", "reconnects", "overhead_bytes"],
+  "output": {
+    "benchmark_status": ["queued", "running", "completed", "partial", "failed", "not_executed"],
+    "required": ["benchmark_status", "observed_at", "source", "results", "recommendation"],
+    "result": {
+      "required": ["core", "method_id", "method", "status", "metrics"],
+      "status": ["completed", "partial", "failed", "not_executed"],
+      "metrics_null_not_zero": true
+    },
+    "recommendation": {
+      "required": ["core", "method_id", "method", "reason"],
+      "nullable_when": "no candidate completed"
+    },
+    "forbidden": ["apply", "applied", "auto_apply", "endpoint_ip", "secret", "token", "password"]
+  },
+  "rules": [
+    "benchmark only recommends the better method; it never applies it",
+    "applying requires employer approval with approval_id; no one-click apply; autopilot notify-only",
+    "ineligible candidates are not_executed with null metrics and a reason, never zero",
+    "endpoints are datacenter/country labels only; no IP in output",
+    "only ctunnel is in managed scope first; other cores can_enable:false until roadmap turn + lab verification"
+  ]
+}
