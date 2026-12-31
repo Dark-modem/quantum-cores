@@ -1,0 +1,43 @@
+{
+ "audit": "ctunnel graceful shutdown: stop accepting, drain active connections within a deadline, second/forced stop",
+ "author": "Core Developer",
+ "task": "TW-CORE-102",
+ "core": "ctunnel",
+ "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+ "complements": "Previous ctunnel audits (post-close leak, timeout/cancellation, connection flood, hot-reload); coverage not repeated. Surfaces: dev ctunnel/MANIFEST.json (49 methods, only MANIFEST.json+NOTICE.md on dev), driver skeleton PR #27 head 97403d835ed3610ffe00bc79d0308bc80dfd07c8 (QA-gated, not edited).",
+ "gaps": [
+  {
+   "id": "no-draining-state-or-accept-stop",
+   "severity": "high",
+   "title": "No draining/stopping state and no stop-accepting step before Stop",
+   "evidence": "Driver State enum is available/installing/installed/running/error/unavailable/uninstalled - no stopping/draining. Config has no drain_timeout or accept flag, Runner.Stop() takes no context/deadline, and Driver.Stop() calls runner.Stop() immediately while state is still running. Nothing states that new connections/sessions are refused (and with what cause) before teardown, or whether userspace methods (28 of 49) and kernel methods (21) differ, so a connection accepted during teardown can be killed without ever being counted.",
+   "fix": "Contract amendment: explicit running->draining->installed transition; entering draining atomically stops accepting new connections/sessions with a named refusal cause, records drain start and deadline, and Health/desired reporting shows draining rather than up/down.",
+   "owner": "Core Developer (contract/driver), QA (accept-refusal acceptance)"
+  },
+  {
+   "id": "active-connections-no-drain-deadline-or-force-close-reason",
+   "severity": "high",
+   "title": "Active connections have no inventory, drain deadline, or force-close reason",
+   "evidence": "No connection/session inventory or count exists in Config, Driver or Runner, and Stop() has no deadline: it either returns nil (state installed, assumed all gone) or error (state error, cause unknown). There is no rule for how long active connections may finish, what happens at expiry, whether remaining connections are force-closed with a recorded reason (e.g. drain_timeout), or how partial drain (some finished, some forced) is reported and verified absent.",
+   "fix": "Define bounded drain: snapshot active count at drain start, allow completion until drain_timeout, then force-close the remainder with per-connection reason drain_timeout, report {accepted_refused, drained, forced} counts, and verify absence before state installed; expiry is not silently success or generic unknown.",
+   "owner": "Core Developer (semantics), Network & Lab Engineer (cleanup/verify), QA (partial-drain verdict)"
+  },
+  {
+   "id": "second-or-forced-stop-undefined-and-unbounded",
+   "severity": "medium",
+   "title": "Second/forced stop during shutdown is undefined; concurrent Stop can re-enter the runner",
+   "evidence": "Stop() is idempotent only when state != running; there is no mutex, stopping flag, force parameter or escalation (graceful -> forced/kill) rule. A second Stop while the first is inside runner.Stop() still sees state running and re-enters runner.Stop() concurrently, while a second Stop after completion is a silent no-op - neither is a defined forced stop, and total shutdown time is unbounded if runner.Stop() hangs (no context). Reload() has the same immediate Stop+Start shape.",
+   "fix": "Define: first Stop starts graceful drain with deadline; a second Stop (or explicit force) escalates immediately to forced close of remaining connections/process with reason forced_stop, exactly once, under a lock; Stop after installed stays idempotent no-op; every phase is context/deadline bounded with a stated escalation order.",
+   "owner": "Core Developer (driver), QA (double-stop/race acceptance)"
+  }
+ ],
+ "sound": [
+  "Stop() from a non-running state is an idempotent no-op and Uninstall() while running is forbidden.",
+  "Reload() validates the new config before touching the running instance, so an invalid reload does not trigger shutdown."
+ ],
+ "fix_applied": "No runtime code on dev and QA-gated head PR #27 not edited; audit + reference tests land the required graceful-shutdown semantics on dev as an executable target.",
+ "tests_not_run": [
+  {"test": "live graceful shutdown against a peer with active connections", "reason": "no manager order/server authorization; lab gate"},
+  {"test": "CI on PR head", "reason": "no workflow on dev; zero check-runs is absence of CI, not a pass"}
+ ]
+}
