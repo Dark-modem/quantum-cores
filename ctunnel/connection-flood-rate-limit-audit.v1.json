@@ -1,0 +1,50 @@
+{
+  "audit": "ctunnel-connection-flood-rate-limit",
+  "version": 1,
+  "task": "TW-CORE-98",
+  "role": "Core Developer",
+  "audited_at_tehran": "2026-12-31",
+  "base": {"repo": "Dark-modem/quantum-cores", "branch": "dev", "sha": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff"},
+  "also_read": [
+    {"pr": 27, "head": "97403d835ed3610ffe00bc79d0308bc80dfd07c8", "note": "driver Config: method/endpoint/port/mtu/secret_ref only, no admission limits"},
+    {"pr": 2, "head": "0d0bf973db8fd08cd44649ac6668173631940955", "note": "config schema v1 additionalProperties=false, no rate/half-open fields, so limits cannot even be expressed"},
+    {"pr": 88, "head": "c1b8f2c1939eeb1bd45764ed152e44c85be47c06", "note": "multi-session isolation; complements, does not cover admission rate"}
+  ],
+  "evidence": "On dev, ctunnel/ contains only MANIFEST.json and NOTICE.md; grep of both for rate/flood/half-open/backlog/throttle/quota finds no admission-control field (only method titles mentioning pooled/mux connections). Driver Config (PR #27) and config schema (PR #2) likewise have no new-connection rate, concurrent cap, half-open cap, handshake deadline, or per-source quota.",
+  "gaps": [
+    {
+      "id": "CF-1",
+      "severity": "high",
+      "title": "No new-connection rate limit or concurrent/half-open cap anywhere in the contract",
+      "impact": "A connection flood (TCP SYN / UDP pseudo-session / ws upgrade) is admitted unbounded until FD/memory exhaustion; established sessions then fail with it. Memory-ceiling work bounds bytes, not admission count or rate.",
+      "fix": "Add explicit bounded admission config: global new-connections/sec token bucket with burst, max_concurrent, and a separate smaller max_half_open. Reject excess before allocating session state, with cause rate_limited.",
+      "owner": "Core Developer (contract) / ctunnel driver implementer (enforcement)"
+    },
+    {
+      "id": "CF-2",
+      "severity": "high",
+      "title": "No half-open handshake deadline, backlog bound, or drop policy",
+      "impact": "Slow/incomplete handshakes (slowloris-style) can pin half-open slots indefinitely; with no accept-queue bound or stated drop policy (newest vs oldest, SYN-cookie/UDP equivalent), behaviour under flood is implementation accident.",
+      "fix": "Half-open entries carry a handshake deadline and are reaped on expiry, freeing the slot; backlog is bounded and excess new attempts are dropped (never established sessions), counted separately.",
+      "owner": "Core Developer (contract) / ctunnel driver implementer (enforcement)"
+    },
+    {
+      "id": "CF-3",
+      "severity": "medium",
+      "title": "No per-source fairness, established-session protection, or rate-limit observability",
+      "impact": "One flooding source can consume the whole global budget and starve legitimate peers; rejections have no distinct cause/counter/retry hint, so flood, misconfiguration and outage look identical in health/logs.",
+      "fix": "Per-source token bucket + per-source half-open quota inside the global caps; established sessions are never evicted to admit new ones; rejections emit cause=rate_limited with retry_after_ms and counters (admitted, rate_limited_global, rate_limited_source, half_open_expired).",
+      "owner": "Core Developer (contract) / panel health consumer (surfacing)"
+    }
+  ],
+  "reference_model": {
+    "file": "ctunnel/test_connection_flood_rate_limit_audit.py",
+    "semantics": "Token buckets (global + per-source) gate new attempts; half-open cap is separate from and smaller than established capacity; handshake deadline reaps stale half-open entries; per-source quota prevents single-source starvation; established sessions survive a flood; rejection cause is rate_limited with retry_after_ms.",
+    "defaults_proposed": {"global_new_per_sec": 50, "global_burst": 100, "per_source_new_per_sec": 10, "per_source_burst": 20, "max_half_open": 256, "per_source_max_half_open": 32, "handshake_deadline_s": 10}
+  },
+  "tests_not_run": [
+    "Live connection flood against a running ctunnel: not run - no manager order/server authorisation; lab/QA gate.",
+    "CI: not run - no workflow on dev; zero check-runs is absence of CI, not a pass."
+  ],
+  "merge_note": "PR to dev only, never main. Not merge-ready without a separate QA verdict; merge is by ceo-muse after QA."
+}
