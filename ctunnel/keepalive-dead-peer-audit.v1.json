@@ -1,0 +1,49 @@
+{
+ "audit": "ctunnel keepalive and dead/half-dead peer detection: interval, miss count, session close and resource release",
+ "author": "Core Developer",
+ "task": "TW-CORE-96",
+ "core": "ctunnel",
+ "dev_head": "13ee2c3863f680bd1150a7368c81b4d656f1b1ff",
+ "complements": "Previous ctunnel audits (#77-#79, #83-#97, #100 timeout/cancellation); coverage not repeated. Surfaces: dev ctunnel/MANIFEST.json (49 methods), driver skeleton PR #27 head 97403d835ed3610ffe00bc79d0308bc80dfd07c8, health contract PR #4 head ffba2f9c981f1ceb79e95ec396d635ccd70dbbc7.",
+ "gaps": [
+  {
+   "id": "no-keepalive-interval-or-miss-count",
+   "severity": "high",
+   "title": "No keepalive interval, miss count or dead-peer deadline anywhere in the contract",
+   "evidence": "Manifest method rows carry only family/id/ipver/layer/mikrotik/name/needs_port/overhead/title/transport/userspace \u2014 no keepalive capability or interval. Driver Config has no keepalive fields. The only time bound is Health() staleAfter / stale_after_s_proposal=30, which marks observations unknown; nothing states how often a peer is probed, how many misses declare it dead, or whether kernel L3 methods (21) and userspace methods (28) differ. Dead-peer detection time is therefore unbounded and implementation-defined.",
+   "fix": "Contract amendment: per-method keepalive capability in manifest/catalog plus bounded config (interval_s, miss_threshold, dead_after_s = interval*threshold with cap), validated before exec; expiry maps to failure_cause peer_unreachable with probe evidence.",
+   "owner": "Core Developer (contract), Network & Lab Engineer (probe discipline), QA (threshold acceptance)"
+  },
+  {
+   "id": "half-dead-peer-no-flap-damping",
+   "severity": "medium",
+   "title": "Half-dead peer (one end ok, intermittent misses) has no damping or degraded->down rule",
+   "evidence": "Health() returns degraded when exactly one end has data_plane_ok and unknown when an observation is stale; there is no consecutive-miss counter, hysteresis, or minimum dwell, so a flapping peer oscillates up/degraded/down/unknown per probe and a half-dead peer (control alive, data plane dead on one end) is indistinguishable from transient loss. Execution contract stop trigger 'degraded/down twice in a row' (#76) cannot be evaluated reliably without a defined miss sequence.",
+   "fix": "Define consecutive-miss counting with hysteresis: degraded after first miss, down only after miss_threshold consecutive misses, recovery only after a stated number of consecutive successes; record miss sequence in evidence.",
+   "owner": "Core Developer (semantics), QA (stop-trigger evaluation)"
+  },
+  {
+   "id": "dead-peer-close-release-undefined",
+   "severity": "high",
+   "title": "Dead-peer verdict is not tied to session close, resource release or restart",
+   "evidence": "No rule states that declaring a peer dead closes the session, stops the process, removes interface/port/routes, or schedules restart/failover; Driver.Stop is caller-driven only and Health() is a pure status derivation. Cause mapping is also ambiguous: silent peer could be recorded link_down, peer_unreachable or timeout with different owners in error-codes.v1 (PR #99). A dead peer can therefore hold resources indefinitely while status merely reads degraded/unknown.",
+   "fix": "Contract: dead-peer declaration triggers idempotent session close + cleanup + verify-absence (per #76/#79 semantics), cause fixed to peer_unreachable unless link evidence proves link_down, restart/failover only under manager/QA rules with fresh preflight.",
+   "owner": "Core Developer (driver), Network & Lab Engineer (cleanup), QA (verify-clean)"
+  }
+ ],
+ "sound": [
+  "Health() never reports up without data-plane ok on both ends; stale observation is unknown, not up or down.",
+  "failure_cause vocabulary already contains peer_unreachable/link_down/timeout (PR #4/#99) to map verdicts onto."
+ ],
+ "fix_applied": "No runtime code on dev and QA-gated heads (#27/#70) not edited; audit + reference tests land required semantics on dev as executable target.",
+ "tests_not_run": [
+  {
+   "test": "live keepalive/dead-peer against a peer",
+   "reason": "no manager order/server authorization; #76 gate"
+  },
+  {
+   "test": "CI on PR head",
+   "reason": "no workflow on dev; zero check-runs is absence of CI, not a pass"
+  }
+ ]
+}
