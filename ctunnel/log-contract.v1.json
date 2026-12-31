@@ -1,0 +1,27 @@
+{
+  "contract_version": 1,
+  "core": "ctunnel",
+  "format": "one JSON object per line (JSONL), UTF-8",
+  "levels": ["debug", "info", "warn", "error"],
+  "required_fields": ["ts", "level", "core", "event", "instance_id"],
+  "allowed_fields": ["ts", "level", "core", "event", "instance_id", "method_id", "method", "end", "tunnel_status", "failure_cause", "message", "duration_ms", "bytes"],
+  "forbidden_fields": ["secret", "password", "private_key", "token", "psk", "authorization", "cookie", "endpoint_ip", "peer_ip", "client_ip", "config", "env"],
+  "events": {
+    "core.start": {"level": "info"},
+    "core.stop": {"level": "info"},
+    "core.restart": {"level": "warn"},
+    "tunnel.up": {"level": "info", "tunnel_status": "up"},
+    "tunnel.degraded": {"level": "warn", "tunnel_status": "degraded", "failure_cause_required": true},
+    "tunnel.down": {"level": "error", "tunnel_status": "down", "failure_cause_required": true},
+    "tunnel.recovering": {"level": "warn", "tunnel_status": "recovering"},
+    "health.check_failed": {"level": "warn", "failure_cause_required": true},
+    "config.invalid": {"level": "error", "failure_cause": "config_invalid"},
+    "permission.denied": {"level": "error", "failure_cause": "permission_denied"}
+  },
+  "redaction": {
+    "secrets": "never log secret values or secret_ref targets; log secret_ref name only",
+    "ip_addresses": "never log raw IP addresses; datacenter/country labels only until a masking rule is approved",
+    "message": "free text must be scrubbed of secrets, tokens, keys and IP addresses before leaving the agent"
+  },
+  "failure_causes": ["link_down", "peer_unreachable", "process_died", "panel_unreachable", "agent_unreachable", "auth_failed", "config_invalid", "method_unsupported", "packet_loss_breach", "jitter_breach", "rtt_breach", "resource_exhausted", "timeout", "unknown", "permission_denied"]
+}
